@@ -627,8 +627,7 @@
                                 </div>
                             </div>
                             <div class="text-muted mt-2" style="font-size:0.75rem;">
-                                Cada lote sale <b>completo</b>, a una hora exacta y distinta: el siguiente se programa a <b>intervalo ± minutos aleatorios</b> (y unos segundos al azar) después del anterior, así no salen siempre a las :00 o :05. Dentro del lote salen uno tras otro (1 contacto por segundo). Fuera de la ventana horaria (hora de Lima) no se envía.
-                                Puedes cambiar estos valores en cualquier momento, incluso con la campaña activa. Si cambias el <b>tamaño del lote</b> o su variación, los contactos que faltan por enviar se vuelven a agrupar; los grupos ya enviados no se tocan.
+                                Cada lote sale completo y a una hora distinta. Fuera del horario (hora de Lima) no se envía. Puedes cambiar estos valores con la campaña activa; si cambias el lote, los que faltan se reagrupan.
                             </div>
                             <div id="infoTanda" class="mt-3" style="font-size:0.82rem;"></div>
                             <div class="section-title mt-4">VISTA PREVIA DEL ENVÍO</div>
@@ -1959,7 +1958,7 @@
         const rango = min === max ? `cada ${min} min` : `cada ${min} a ${max} min`;
         const margen = Math.floor(lote * variacion / 100);
         const cantidad = margen > 0 ? `entre ${Math.max(1, lote - margen)} y ${lote + margen} mensajes (en promedio ${lote})` : `${lote} mensajes`;
-        return `<i class="fa-solid fa-circle-info text-primary me-1"></i>Saldrán <b>${cantidad} ${rango}</b>, a una hora exacta distinta cada vez (por ejemplo 10:01, luego 11:24, luego 12:47).`;
+        return `<i class="fa-solid fa-circle-info text-primary me-1"></i>Saldrán <b>${cantidad} ${rango}</b>, siempre a una hora distinta.`;
     }
     function estimar() {
         document.getElementById('infoTanda').innerHTML = textoTanda(document.getElementById('inpLote').value, document.getElementById('inpIntervalo').value, document.getElementById('inpJitter').value, document.getElementById('inpVariacion').value);
