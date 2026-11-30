@@ -1210,6 +1210,7 @@
         const caja = document.getElementById('dGrupos');
         if (!grupos.length) { caja.innerHTML = '<span class="text-muted p-2 d-block" style="font-size:0.8rem;">Aún no hay grupos: se arman cuando guardas los contactos.</span>'; return; }
         const puedeEnviar = puedeEditar && (c.estado === 'Activa' || c.estado === 'Pausada');
+        const puedeReenviar = puedeEditar && (c.estado === 'Activa' || c.estado === 'Pausada' || c.estado === 'Finalizada');
         caja.innerHTML = grupos.map(g => {
             let badge;
             if (c.grupoForzado === g.recupe) badge = '<span class="acc-badge acc-actualizar">Sale en minutos</span>';
@@ -1218,8 +1219,10 @@
             else badge = `<span class="badge-envio envio-Enviando">Parcial · ${fmt(g.pendientes)} faltan</span>`;
             const boton = puedeEnviar && g.pendientes > 0 && c.grupoForzado !== g.recupe
                 ? `<button type="button" class="btn-soft sm" data-recupe="${escapeHtml(g.recupe)}" onclick="enviarGrupo(this.dataset.recupe)"><i class="fa-solid fa-paper-plane"></i>Enviar ahora</button>` : '';
-            const datos = `${fmt(g.total)} contactos` + (g.errores ? ` · ${fmt(g.errores)} con error` : '');
-            return `<div class="grupo-fila"><div><div class="g-nombre">${escapeHtml(g.recupe)}</div><div class="g-datos">${datos}</div></div><div class="g-lado">${badge}${boton}</div></div>`;
+            const botonReenviar = puedeReenviar && g.pendientes === 0 && g.reenviables > 0 && c.grupoForzado !== g.recupe
+                ? `<button type="button" class="btn-soft sm" data-recupe="${escapeHtml(g.recupe)}" onclick="reenviarGrupo(this.dataset.recupe)"><i class="fa-solid fa-rotate-right"></i>Reenviar</button>` : '';
+            const datos = `${fmt(g.total)} contactos` + (g.errores ? ` · ${fmt(g.errores)} con error` : '') + (g.respondieron ? ` · ${fmt(g.respondieron)} respondieron` : '');
+            return `<div class="grupo-fila"><div><div class="g-nombre">${escapeHtml(g.recupe)}</div><div class="g-datos">${datos}</div></div><div class="g-lado">${badge}${boton}${botonReenviar}</div></div>`;
         }).join('');
     }
 
@@ -1238,6 +1241,25 @@
         try {
             await api('campEnviarGrupo', { codigo: detalle.codigo, recupe: recupe });
             nxToast('success', 'El grupo sale en los próximos minutos');
+            await recargarDetalle();
+        } catch (e) { errorSwal(e); }
+        showLoader(false);
+    }
+
+    async function reenviarGrupo(recupe) {
+        const g = (detalle.grupos || []).find(x => x.recupe === recupe);
+        if (!g) return;
+        const ok = await Swal.fire({
+            title: '¿Reenviar este lote?',
+            html: `Se volverán a enviar <b>${fmt(g.reenviables)}</b> contactos de <b>${escapeHtml(recupe)}</b> en los próximos minutos (dentro del horario de ${detalle.horaDesde}:00 a ${detalle.horaHasta}:00).` +
+                  (g.respondieron ? `<br><br>Los <b>${fmt(g.respondieron)}</b> que ya respondieron no se vuelven a enviar.` : ''),
+            icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, reenviar', cancelButtonText: 'Cancelar'
+        });
+        if (!ok.isConfirmed) return;
+        showLoader(true);
+        try {
+            const res = await api('campReenviarGrupo', { codigo: detalle.codigo, recupe: recupe });
+            nxToast('success', `${fmt(res.reenviados)} contactos salen en los próximos minutos`);
             await recargarDetalle();
         } catch (e) { errorSwal(e); }
         showLoader(false);
