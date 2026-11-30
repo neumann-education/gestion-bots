@@ -1226,21 +1226,28 @@
         }).join('');
     }
 
+    // Qué le decimos a la persona según cuándo va a salir el lote
+    function avisoSalida(res) {
+        if (res.inmediato) return 'El lote está saliendo ahora';
+        if (res.enHorario === false) return `El lote sale cuando abra el horario (${detalle.horaDesde}:00)`;
+        return 'El lote sale en los próximos minutos';
+    }
+
     async function enviarGrupo(recupe) {
         const g = (detalle.grupos || []).find(x => x.recupe === recupe);
         if (!g) return;
         const pausada = detalle.estado === 'Pausada';
         const ok = await Swal.fire({
             title: '¿Enviar este grupo ahora?',
-            html: `Se enviarán los <b>${fmt(g.pendientes)}</b> contactos pendientes de <b>${escapeHtml(recupe)}</b> en los próximos minutos (dentro del horario de ${detalle.horaDesde}:00 a ${detalle.horaHasta}:00).<br><br>` +
+            html: `Se enviarán los <b>${fmt(g.pendientes)}</b> contactos pendientes de <b>${escapeHtml(recupe)}</b> en breve (dentro del horario de ${detalle.horaDesde}:00 a ${detalle.horaHasta}:00).<br><br>` +
                   (pausada ? 'La campaña <b>sigue pausada</b>: solo sale este grupo.' : 'Los demás grupos siguen enviándose a su ritmo.'),
             icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, enviar', cancelButtonText: 'Cancelar'
         });
         if (!ok.isConfirmed) return;
         showLoader(true);
         try {
-            await api('campEnviarGrupo', { codigo: detalle.codigo, recupe: recupe });
-            nxToast('success', 'El grupo sale en los próximos minutos');
+            const res = await api('campEnviarGrupo', { codigo: detalle.codigo, recupe: recupe });
+            nxToast('success', avisoSalida(res));
             await recargarDetalle();
         } catch (e) { errorSwal(e); }
         showLoader(false);
@@ -1251,7 +1258,7 @@
         if (!g) return;
         const ok = await Swal.fire({
             title: '¿Reenviar este lote?',
-            html: `Se volverán a enviar <b>${fmt(g.reenviables)}</b> contactos de <b>${escapeHtml(recupe)}</b> en los próximos minutos (dentro del horario de ${detalle.horaDesde}:00 a ${detalle.horaHasta}:00).` +
+            html: `Se volverán a enviar <b>${fmt(g.reenviables)}</b> contactos de <b>${escapeHtml(recupe)}</b> en breve (dentro del horario de ${detalle.horaDesde}:00 a ${detalle.horaHasta}:00).` +
                   (g.respondieron ? `<br><br>Los <b>${fmt(g.respondieron)}</b> que ya respondieron no se vuelven a enviar.` : ''),
             icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, reenviar', cancelButtonText: 'Cancelar'
         });
@@ -1259,7 +1266,7 @@
         showLoader(true);
         try {
             const res = await api('campReenviarGrupo', { codigo: detalle.codigo, recupe: recupe });
-            nxToast('success', `${fmt(res.reenviados)} contactos salen en los próximos minutos`);
+            nxToast('success', `${fmt(res.reenviados)} contactos: ${avisoSalida(res).toLowerCase()}`);
             await recargarDetalle();
         } catch (e) { errorSwal(e); }
         showLoader(false);
