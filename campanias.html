@@ -926,6 +926,7 @@
     let editando = null;      // código de la campaña que se edita (null = nueva)
     let csv = { encabezados: [], filas: [] };
     let nuevos = { validos: [], invalidos: 0, duplicados: 0, yaProcesados: 0 };
+    let modoRecupeActivo = false; // true cuando se filtra por Recupe: código y prefijo no se usan
     let fuente = 'csv';       // de dónde vienen los contactos: 'csv' o 'sheet'
     let tabIdx = 0;           // pestaña visible del formulario
     let primeraCarga = true;
@@ -2115,7 +2116,7 @@
 
     // mientras no los escribas a mano, el código sale del nombre y el prefijo del código
     function sugerirCodigo() {
-        if (editando) return;
+        if (editando || modoRecupeActivo) return;
         if (!codigoManual) {
             const base = baseDeNombre(document.getElementById('inpNombre').value);
             document.getElementById('inpCodigo').value = base ? siguienteCodigo(base) : '';
@@ -2124,7 +2125,8 @@
         actualizarHintCodigo();
     }
     function sugerirPrefijo() {
-        if (editando || prefijoManual) { revisarPrefijo(); return; }
+        if (editando || modoRecupeActivo) return;
+        if (prefijoManual) { revisarPrefijo(); return; }
         document.getElementById('inpPrefijo').value = prefijoDeCodigo(document.getElementById('inpCodigo').value);
         revisarPrefijo();
     }
@@ -2206,6 +2208,8 @@
     function resetCsv() {
         csv = { encabezados: [], filas: [] };
         nuevos = { validos: [], invalidos: 0, duplicados: 0, yaProcesados: 0 };
+        document.getElementById('inpRecupe').value = '';
+        aplicarModoRecupe();
         document.getElementById('inpArchivo').value = '';
         document.getElementById('csvNombre').innerText = 'Haz clic para elegir tu archivo CSV';
         document.getElementById('mapeoBox').style.display = 'none';
@@ -2277,6 +2281,26 @@
     }
 
     // ---------- filtro por Recupe (solo Sheet) ----------
+    // Con filtro, los lotes salen de los Recupe que ya tiene el Sheet: Código y Prefijo no se completan ni se editan
+    function aplicarModoRecupe() {
+        if (editando) return;
+        const activo = fuente === 'sheet' && valoresRecupe().length > 0 && Number(document.getElementById('mapRecupe').value) >= 0;
+        if (activo === modoRecupeActivo) return;
+        modoRecupeActivo = activo;
+        const c = document.getElementById('inpCodigo'), p = document.getElementById('inpPrefijo');
+        if (activo) {
+            c.value = ''; p.value = ''; c.disabled = true; p.disabled = true;
+            c.placeholder = 'según los Recupe elegidos'; p.placeholder = 'según los Recupe elegidos';
+            document.getElementById('hintCodigo').innerHTML = 'Con el filtro por Recupe se usan los códigos que ya tiene tu Sheet.';
+            document.getElementById('hintPrefijo').innerHTML = 'No hace falta: se toma de los Recupe elegidos.';
+        } else {
+            c.disabled = false; p.disabled = false;
+            c.placeholder = 'se completa con el nombre'; p.placeholder = 'se completa solo';
+            codigoManual = false; prefijoManual = false;
+            sugerirCodigo();
+        }
+    }
+
     function armarFiltroRecupe() {
         const sel = document.getElementById('mapRecupe');
         const i = adivinar(['recupe']);
@@ -2340,6 +2364,7 @@
     function procesarContactos() {
         const idx = id => Number(document.getElementById(id).value);
         const iNom = idx('mapNombres'), iApe = idx('mapApellidos'), iCel = idx('mapCelular'), iDeal = idx('mapIddeal'), iTipo = idx('mapTipo');
+        aplicarModoRecupe();
         const iEnvio = fuente === 'sheet' ? adivinar(['estadoenvio']) : -1;
         const celda = (f, i) => i >= 0 && f[i] !== undefined ? String(f[i]).trim() : '';
 
@@ -2430,8 +2455,8 @@
 
     async function guardarCampana() {
         const d = leerFormulario();
-        if (!d.marca || !d.nombre || !d.codigo || !d.prefijoId || !d.botAlias || !d.atributo) {
-            return Swal.fire('Faltan datos', 'Completa marca, nombre, código, prefijo de ID, bot y atributo (attributes) en la pestaña 1.', 'warning');
+        if (!d.marca || !d.nombre || (!modoRecupeActivo && (!d.codigo || !d.prefijoId)) || !d.botAlias || !d.atributo) {
+            return Swal.fire('Faltan datos', 'Completa marca, nombre, bot y atributo (attributes)' + (modoRecupeActivo ? '' : ', además del código y el prefijo de ID') + ' en la pestaña 1.', 'warning');
         }
         if (!editando && fuente === 'sheet') {
             if (!csv.encabezados.length) return Swal.fire('Falta leer el Sheet', 'Pega el enlace y pulsa «Leer» para elegir las columnas.', 'warning');
