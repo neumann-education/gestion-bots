@@ -399,7 +399,7 @@
                 <a class="nx-tab" href="index.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Proyectos</a>
                 <a class="nx-tab on" href="campanias.html" aria-current="page" data-nx-admin style="display:none;"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Campañas</a>
                 <a class="nx-tab" href="bots.html" data-nx-admin style="display:none;"><i class="fa-solid fa-microchip" aria-hidden="true"></i>Bots</a>
-                <a class="nx-tab" href="funnel.html" data-nx-admin style="display:none;"><i class="fa-solid fa-filter" aria-hidden="true"></i>Funnel</a>
+                <a class="nx-tab" href="funnel.html"><i class="fa-solid fa-filter" aria-hidden="true"></i>Funnel</a>
             </nav>
             <div class="nx-user">
                 <div class="nx-user-text"><span class="nx-user-name" id="navUserNombre">--</span><span class="nx-user-rol" id="navUserRol">--</span></div>
@@ -1189,7 +1189,7 @@
                         <span title="Errores" class="${c.errores ? 'text-danger' : ''}"><i class="fa-solid fa-triangle-exclamation me-1"></i>${fmt(c.errores)}</span>
                         <span title="Lotes enviados"><i class="fa-solid fa-layer-group me-1"></i>${c.loteActual}</span>
                     </div>
-                    ${c.estado === 'Activa' && c.proximoEnvio ? `<div class="text-muted mt-2" style="font-size:0.72rem;"><i class="fa-regular fa-clock me-1"></i>Próximo: ${escapeHtml(c.proximoEnvio)}</div>` : ''}
+                    ${c.estado === 'Activa' && c.proximoEnvio ? `<div class="text-muted mt-2" style="font-size:0.72rem;"><i class="fa-regular fa-clock me-1"></i>${c.loteActual === 0 && c.enviados === 0 ? 'Programada' : 'Próximo'}: ${escapeHtml(c.proximoEnvio)}</div>` : ''}
                     <i class="fa-solid fa-arrow-right go" aria-hidden="true"></i>
                 </div>
             </div>`;
@@ -1249,7 +1249,7 @@
         document.getElementById('dProgreso').style.width = pct + '%';
         document.getElementById('dProgresoTxt').innerText = `${pct}% procesado`
             + (k.enviando ? ` · ${k.enviando} enviándose ahora` : '')
-            + (c.estado === 'Activa' && c.proximoEnvio ? ` · próximo lote: ${c.proximoEnvio}` : '');
+            + (c.estado === 'Activa' && c.proximoEnvio ? (c.loteActual === 0 && c.enviados === 0 ? ` · programada para: ${c.proximoEnvio}` : ` · próximo lote: ${c.proximoEnvio}`) : '');
 
         let btns = '';
         if (puedeEditar) {
@@ -1511,18 +1511,37 @@
     }
 
     async function cambiarEstado(estado) {
+        let inicio = '';
         if (estado === 'Activa') {
             const k = detalle.contadores;
             const plan = calcularPlan(k.pendientes + k.enviando, detalle.lote, detalle.intervaloMin, detalle.horaDesde, detalle.horaHasta);
+            const esNueva = detalle.estado === 'Borrador';
             const ok = await Swal.fire({
-                title: detalle.estado === 'Borrador' ? '¿Ejecutar la campaña?' : '¿Reanudar la campaña?',
-                html: (plan ? '<div class="nx-plan">' + renderPlanHtml(plan, detalle.codigo, true) + '</div>' : '') + '<div class="mt-3">El primer lote sale en los próximos minutos.</div>',
-                icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, ejecutar', cancelButtonText: 'Cancelar'
+                title: esNueva ? '¿Ejecutar la campaña?' : '¿Reanudar la campaña?',
+                html: (plan ? '<div class="nx-plan">' + renderPlanHtml(plan, detalle.codigo, true) + '</div>' : '') +
+                    (esNueva
+                        ? `<div class="mt-3 text-start">
+                            <label class="d-block mb-1"><input type="radio" name="cuando" value="ahora" checked onchange="document.getElementById('inpInicio').disabled=true"> Empezar ahora (el primer lote sale en los próximos minutos)</label>
+                            <label class="d-block mb-1"><input type="radio" name="cuando" value="programar" onchange="document.getElementById('inpInicio').disabled=false;document.getElementById('inpInicio').focus()"> Programar el inicio:</label>
+                            <input type="datetime-local" id="inpInicio" class="form-control" disabled>
+                            <div class="text-muted mt-1" style="font-size:0.75rem;">Hora de Lima. Los lotes solo salen entre las ${detalle.horaDesde}:00 y las ${detalle.horaHasta}:00; si eliges una hora fuera de ese rango, empieza al abrir la ventana.</div>
+                           </div>`
+                        : '<div class="mt-3">El primer lote sale en los próximos minutos.</div>'),
+                icon: 'question', showCancelButton: true, confirmButtonText: 'Sí, ejecutar', cancelButtonText: 'Cancelar',
+                preConfirm: () => {
+                    const prog = document.querySelector('input[name="cuando"]:checked');
+                    if (!prog || prog.value !== 'programar') return '';
+                    const v = document.getElementById('inpInicio').value;
+                    if (!v) { Swal.showValidationMessage('Elige la fecha y hora de inicio.'); return false; }
+                    if (new Date(v) < new Date()) { Swal.showValidationMessage('Esa fecha ya pasó. Elige una futura o empieza ahora.'); return false; }
+                    return v.replace('T', ' ');
+                }
             });
             if (!ok.isConfirmed) return;
+            inicio = ok.value || '';
         }
         showLoader(true);
-        try { await api('campCambiarEstado', { codigo: detalle.codigo, estado: estado }); await recargarDetalle(); }
+        try { await api('campCambiarEstado', { codigo: detalle.codigo, estado: estado, inicio: inicio }); await recargarDetalle(); }
         catch (e) { errorSwal(e); }
         showLoader(false);
     }
