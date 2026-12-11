@@ -374,6 +374,9 @@
         .nx-tab { padding: 0 14px; min-height: 44px; }
     }
 
+    .chip-recupe.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+    .chip-recupe.active .text-muted { color: rgba(255,255,255,.75) !important; }
+
     /* Nivel 2: título de la página y sus acciones (botones con borde o relleno) */
     .nx-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 20px; }
     .nx-page-title { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.9rem; line-height: 1.1; letter-spacing: -0.02em; margin: 0; color: var(--text-main); }
@@ -633,6 +636,16 @@
                                     <div class="col-6 col-md"><label class="form-label text-muted" style="font-size:0.7rem;">Celular (con código de país)</label><select class="form-select glass-input" id="mapCelular" onchange="procesarContactos()"></select></div>
                                     <div class="col-6 col-md"><label class="form-label text-muted" style="font-size:0.7rem;">iddeal (opcional) <i class="fa-solid fa-circle-info nx-info" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-trigger="hover focus click" data-bs-title="Si tu archivo trae el <b>iddeal</b> de Bitrix, elige esa columna. El contacto subirá a Chatfuel con ese IDDeal y, al responder, se <b>actualiza esa negociación</b>.<br>Si no lo trae, deja «(ninguna)»: al responder se <b>crea una negociación nueva</b>."></i></label><select class="form-select glass-input" id="mapIddeal" onchange="procesarContactos()"></select></div>
                                     <div class="col-6 col-md"><label class="form-label text-muted" style="font-size:0.7rem;">TipoLead / opción (opcional) <i class="fa-solid fa-circle-info nx-info" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-trigger="hover focus click" data-bs-title="Si tu archivo trae un tipo o programa por contacto (por ejemplo la carrera), elige esa columna y se enviará a Chatfuel y a Bitrix como TipoLead.<br>Si no, deja «(ninguna)» y se usa el «TipoLead por defecto» de la pestaña Respuestas."></i></label><select class="form-select glass-input" id="mapTipo" onchange="procesarContactos()"></select></div>
+                                </div>
+                                <div id="filtroRecupeBox" class="mt-3 p-3 rounded-3" style="display:none;background:#F8F7FF;border:1px solid #E2E8F0;">
+                                    <div class="section-title mb-2">FILTRAR POR RECUPE (OPCIONAL)</div>
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-12 col-md-3"><label class="form-label text-muted" style="font-size:0.7rem;">Columna</label><select class="form-select glass-input" id="mapRecupe" onchange="armarChipsRecupe();procesarContactos()"></select></div>
+                                        <div class="col-12 col-md-3"><label class="form-label text-muted" style="font-size:0.7rem;">Qué hacer</label><select class="form-select glass-input" id="modoRecupe" onchange="procesarContactos()"><option value="solo">Enviar SOLO los que tengan</option><option value="excepto">Enviar todos MENOS los que tengan</option></select></div>
+                                        <div class="col-12 col-md-6"><label class="form-label text-muted" style="font-size:0.7rem;">Recupe (separados por coma)</label><input type="text" class="form-control glass-input" id="inpRecupe" placeholder="Ej: masivo1, masivo4  (vacío = sin filtro)" oninput="procesarContactos();marcarChipsRecupe()"></div>
+                                    </div>
+                                    <div class="text-muted mt-2" style="font-size:0.72rem;">Escribir <b>masivo1</b> también incluye <b>masivo1-1</b>, <b>masivo1-2</b>... Toca un código para agregarlo o quitarlo:</div>
+                                    <div class="d-flex flex-wrap gap-2 mt-2" id="chipsRecupe"></div>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2 mt-3" id="resumenCsv"></div>
                                 <div class="table-responsive view-card p-0 mt-3">
@@ -2182,6 +2195,7 @@
             csv.filas = res.filas;
             document.getElementById('sheetEstado').innerText = `${fmt(csv.filas.length)} filas leídas. Revisa qué columna es cada dato.`;
             armarMapeo();
+            armarFiltroRecupe();
             document.getElementById('mapeoBox').style.display = 'block';
             procesarContactos();
         } catch (e) { errorSwal(e); }
@@ -2195,6 +2209,7 @@
         document.getElementById('inpArchivo').value = '';
         document.getElementById('csvNombre').innerText = 'Haz clic para elegir tu archivo CSV';
         document.getElementById('mapeoBox').style.display = 'none';
+        document.getElementById('filtroRecupeBox').style.display = 'none';
     }
 
     function parseCSV(texto) {
@@ -2255,10 +2270,64 @@
         if (iNom === iApe) iNom = -1;
         document.getElementById('mapNombres').innerHTML = opciones(iNom);
         document.getElementById('mapApellidos').innerHTML = opciones(iApe);
-        document.getElementById('mapCelular').innerHTML = opciones(adivinar(['celular', 'telefono', 'phone', 'whatsapp', 'movil', 'cel']));
+        document.getElementById('mapCelular').innerHTML = opciones(adivinar(['celular', 'telefono', 'phone', 'whatsapp', 'movil', 'cel', 'numero']));
         document.getElementById('mapIddeal').innerHTML = opciones(adivinar(['iddeal', 'dealid']));
         document.getElementById('mapTipo').innerHTML = opciones(adivinar(['tipolead', 'opcion', 'tipo']));
         document.getElementById('listaColumnas').innerHTML = csv.encabezados.map(h => `<option value="${escapeHtml(h)}"></option>`).join('');
+    }
+
+    // ---------- filtro por Recupe (solo Sheet) ----------
+    function armarFiltroRecupe() {
+        const sel = document.getElementById('mapRecupe');
+        const i = adivinar(['recupe']);
+        sel.innerHTML = '<option value="-1">(ninguna)</option>' + csv.encabezados.map((h, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('');
+        document.getElementById('inpRecupe').value = '';
+        document.getElementById('filtroRecupeBox').style.display = fuente === 'sheet' ? 'block' : 'none';
+        armarChipsRecupe();
+    }
+
+    // "MAS3JVN1-2" -> "MAS3JVN1" (se quita el número de lote del final)
+    function baseRecupe(v) { return String(v || '').trim().replace(/-\d+$/, ''); }
+
+    function armarChipsRecupe() {
+        const i = Number(document.getElementById('mapRecupe').value);
+        const cont = document.getElementById('chipsRecupe');
+        if (i < 0) { cont.innerHTML = '<span class="text-muted" style="font-size:0.75rem;">Elige la columna Recupe para ver sus valores.</span>'; return; }
+        const cuenta = {};
+        csv.filas.forEach(f => { const b = baseRecupe(f[i]); if (b) cuenta[b] = (cuenta[b] || 0) + 1; });
+        const claves = Object.keys(cuenta).sort();
+        cont.innerHTML = claves.length
+            ? claves.map(k => `<button type="button" class="btn-soft sm chip-recupe" data-v="${escapeHtml(k)}" onclick="alternarRecupe(this.dataset.v)">${escapeHtml(k)} <span class="text-muted">· ${fmt(cuenta[k])}</span></button>`).join('')
+            : '<span class="text-muted" style="font-size:0.75rem;">Esa columna no tiene valores todavía.</span>';
+        marcarChipsRecupe();
+    }
+
+    function valoresRecupe() {
+        return document.getElementById('inpRecupe').value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+    }
+
+    function alternarRecupe(v) {
+        const actuales = document.getElementById('inpRecupe').value.split(',').map(x => x.trim()).filter(Boolean);
+        const k = actuales.findIndex(x => x.toLowerCase() === v.toLowerCase());
+        if (k >= 0) actuales.splice(k, 1); else actuales.push(v);
+        document.getElementById('inpRecupe').value = actuales.join(', ');
+        marcarChipsRecupe();
+        procesarContactos();
+    }
+
+    function marcarChipsRecupe() {
+        const usados = valoresRecupe();
+        document.querySelectorAll('.chip-recupe').forEach(b => b.classList.toggle('active', usados.includes(b.dataset.v.toLowerCase())));
+    }
+
+    // ¿esta fila pasa el filtro? (igual al valor, o al valor con "-número" de lote)
+    function pasaFiltroRecupe(fila) {
+        const iR = Number(document.getElementById('mapRecupe').value);
+        const lista = valoresRecupe();
+        if (fuente !== 'sheet' || iR < 0 || !lista.length) return true;
+        const v = String(fila[iR] === undefined ? '' : fila[iR]).trim().toLowerCase();
+        const coincide = lista.some(x => v === x || v.replace(/-\d+$/, '') === x);
+        return document.getElementById('modoRecupe').value === 'solo' ? coincide : !coincide;
     }
 
     // El celular ya debe venir con código de país: solo se limpian símbolos y espacios
@@ -2274,13 +2343,14 @@
         const iEnvio = fuente === 'sheet' ? adivinar(['estadoenvio']) : -1;
         const celda = (f, i) => i >= 0 && f[i] !== undefined ? String(f[i]).trim() : '';
 
-        nuevos = { validos: [], invalidos: 0, duplicados: 0, yaProcesados: 0, ejemploInvalido: '', extrasFaltan: [] };
+        nuevos = { validos: [], invalidos: 0, duplicados: 0, yaProcesados: 0, ejemploInvalido: '', extrasFaltan: [], filtrados: 0 };
         if (iCel < 0) { renderResumenCsv(); estimar(); return; }
         // datos adicionales: columna del archivo -> índice (si la columna no está en el archivo se avisa)
         const extras = leerExtras().map(e => ({ columna: e.columna, i: csv.encabezados.indexOf(e.columna) }));
         nuevos.extrasFaltan = extras.filter(e => e.i === -1).map(e => e.columna);
         const vistos = new Set();
         csv.filas.forEach(f => {
+            if (!pasaFiltroRecupe(f)) { nuevos.filtrados++; return; }
             const cel = normalizarCelular(celda(f, iCel));
             if (cel && vistos.has(cel)) { nuevos.duplicados++; return; }
             if (cel) vistos.add(cel);
@@ -2299,6 +2369,7 @@
             `<span class="badge bg-success-subtle text-success border px-3 py-2">${fmt(nuevos.validos.length)} válidos</span>` +
             `<span class="badge ${nuevos.invalidos ? 'bg-danger-subtle text-danger' : 'bg-light text-muted'} border px-3 py-2">${fmt(nuevos.invalidos)} celulares inválidos (se omiten)</span>` +
             `<span class="badge ${nuevos.duplicados ? 'bg-warning-subtle text-warning-emphasis' : 'bg-light text-muted'} border px-3 py-2">${fmt(nuevos.duplicados)} repetidos (se omiten)</span>` +
+            (nuevos.filtrados ? `<span class="badge bg-light text-muted border px-3 py-2">${fmt(nuevos.filtrados)} fuera del filtro Recupe (no se envían)</span>` : '') +
             (nuevos.yaProcesados ? `<span class="badge bg-light text-muted border px-3 py-2">${fmt(nuevos.yaProcesados)} ya tienen Estado envío (no se reenvían)</span>` : '') +
             (nuevos.invalidos ? `<div class="w-100 text-muted" style="font-size:0.74rem;">Ejemplo de celular inválido: <b>${escapeHtml(nuevos.ejemploInvalido)}</b>. Debe tener de 10 a 15 dígitos, con el código de país.</div>` : '') +
             ((nuevos.extrasFaltan || []).length ? `<div class="w-100 text-danger" style="font-size:0.74rem;">En los datos adicionales, estas columnas no están en el archivo: <b>${escapeHtml(nuevos.extrasFaltan.join(', '))}</b>.</div>` : '');
@@ -2328,6 +2399,9 @@
             spreadsheetId: fuente === 'sheet' ? document.getElementById('inpLibro').value.trim() : '',
             nombreHoja: fuente === 'sheet' ? document.getElementById('inpHoja').value.trim() : '',
             mapeo: fuente === 'sheet' ? leerMapeo() : null,
+            filtroRecupe: (fuente === 'sheet' && valoresRecupe().length && Number(document.getElementById('mapRecupe').value) >= 0)
+                ? { columna: csv.encabezados[Number(document.getElementById('mapRecupe').value)], modo: document.getElementById('modoRecupe').value, valores: valoresRecupe() }
+                : null,
             lote: document.getElementById('inpLote').value,
             variacionLote: document.getElementById('inpVariacion').value,
             intervaloMin: document.getElementById('inpIntervalo').value,
