@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leads por funnel | Nexus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --tinta: #2B3674;
+      --tinta-suave: #707EAE;
+      --linea: #E2E8F0;
+      --banda: #EEF0FB;
+      --papel: #FFFFFF;
+      --acento: #4318FF;
+      --acento-oscuro: #3311DB;
+      --acento-claro: #F1EEFF;
+      --foco: #4318FF;
+      /* variables que usa la barra superior de Nexus */
+      --bg-color: #F4F7FE; --text-main: #2B3674; --text-muted: #707EAE; --accent-blue: #4318FF; --border-color: #E2E8F0; --danger: #E53E3E;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; font-size: 14px; }
+    body {
+      margin: 0;
+      background: var(--papel);
+      color: var(--tinta);
+      font: 400 14px/1.5 "Plus Jakarta Sans", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, .num-grande { font-family: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+    .pagina { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+
+    /* Cabecera */
+    .cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 32px; padding-bottom: 20px; }
+    .cabecera h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+    .subtitulo { margin: 6px 0 0; color: var(--tinta-suave); max-width: 70ch; text-wrap: balance; }
+    .estado { margin: 0; color: var(--tinta-suave); font-size: 13px; white-space: nowrap; }
+
+    /* Filtros */
+    .filtros { background: var(--banda); border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+    .filtros-grid { display: grid; grid-template-columns: minmax(300px, 1.5fr) minmax(270px, 1fr) minmax(200px, 0.8fr) auto; gap: 28px; padding-top: 20px; padding-bottom: 20px; align-items: start; }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--tinta-suave); }
+    #listaFunnels { display: flex; flex-direction: column; gap: 8px; }
+    .marca { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 10px; }
+    .marca-nombre { flex: none; font-size: 13px; color: var(--tinta-suave); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip, .opcion { position: relative; display: inline-block; }
+    .chip input, .opcion input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+    .chip span, .opcion span {
+      display: inline-block; padding: 5px 12px; border: 1px solid #AEB9C4; border-radius: 999px;
+      background: var(--papel); font-size: 14px; line-height: 1.4; transition: background .12s, color .12s;
+    }
+    .chip input:checked + span, .opcion input:checked + span { background: var(--acento); border-color: var(--acento); color: #fff; }
+    .chip input:focus-visible + span, .opcion input:focus-visible + span { outline: 2px solid var(--foco); outline-offset: 2px; }
+    .opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+    .atajos { display: flex; gap: 16px; margin-top: 12px; }
+    .enlace { background: none; border: 0; padding: 0; font-size: 13px; color: var(--acento); text-decoration: underline; text-underline-offset: 3px; }
+    .fechas { display: flex; gap: 8px; margin-top: 10px; }
+    .fechas label { flex: 1; min-width: 0; display: block; font-size: 13px; color: var(--tinta-suave); }
+    .fechas input { display: block; margin-top: 2px; padding: 6px 8px; border: 1px solid #AEB9C4; border-radius: 6px; background: var(--papel); width: 100%; }
+    .col-extra { display: flex; flex-direction: column; gap: 18px; }
+    .accion { align-self: end; }
+    .btn-principal { background: var(--acento); color: #fff; border: 0; border-radius: 6px; padding: 10px 24px; font-weight: 600; width: 100%; }
+    .btn-principal:hover { background: var(--acento-oscuro); }
+    .btn-principal:disabled { opacity: .55; cursor: progress; }
+    .aviso { margin: 8px 0 0; font-size: 13px; color: var(--tinta-suave); max-width: 22ch; }
+    .col-extra .aviso { max-width: none; margin-top: 6px; }
+
+    /* Estados */
+    .mensaje { padding: 40px 24px; }
+    .mensaje h2 { margin: 0 0 6px; font-size: 20px; }
+    .mensaje p { margin: 0 0 12px; color: var(--tinta-suave); max-width: 62ch; }
+    .mensaje .detalle { font-size: 13px; }
+    .btn-secundario { background: var(--papel); border: 1px solid var(--acento); border-radius: 6px; padding: 7px 16px; font-weight: 500; }
+    .btn-secundario:hover { background: var(--banda); }
+    .cinta-carga { height: 44px; border-radius: 4px; background: linear-gradient(90deg, var(--banda) 25%, #E1E7EC 50%, var(--banda) 75%); background-size: 200% 100%; animation: pulso 1.4s linear infinite; margin-top: 20px; }
+    @keyframes pulso { to { background-position: -200% 0; } }
+
+    /* Resumen general */
+    .resumen { padding-top: 36px; padding-bottom: 8px; }
+    .total-linea { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    .num-grande { font-size: 84px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+    .total-texto { font-size: 20px; color: var(--tinta); }
+    .aviso-servidor { margin: -8px 0 20px; padding: 8px 12px; border-left: 3px solid #B93A32; background: #FBEFEE; font-size: 14px; max-width: 80ch; }
+    .consultado { margin: -14px 0 22px; font-size: 13px; color: var(--tinta-suave); }
+    .contexto { margin: 10px 0 22px; color: var(--tinta-suave); }
+    .cinta { display: flex; gap: 2px; height: 48px; }
+    .cinta .seg { display: flex; align-items: center; justify-content: center; min-width: 3px; font-size: 13px; font-weight: 600; overflow: hidden; }
+    .cinta .seg:first-child { border-radius: 4px 0 0 4px; }
+    .cinta .seg:last-child { border-radius: 0 4px 4px 0; }
+    .seg { transition: opacity .15s; }
+    .seg.apagado { opacity: .18; }
+    .seg.sin-dato { background: repeating-linear-gradient(135deg, #D3D9DF 0 4px, #EEF1F4 4px 8px); }
+    .leyenda { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 14px 0 0; padding: 0; }
+    .leyenda button { display: flex; align-items: center; gap: 8px; background: none; border: 1px solid transparent; border-radius: 6px; padding: 4px 10px 4px 6px; }
+    .leyenda button:hover { background: var(--banda); }
+    .leyenda button[aria-pressed="true"] { border-color: var(--acento); background: var(--banda); }
+    .muestra { display: inline-block; width: 14px; height: 14px; border-radius: 3px; flex: none; }
+    .muestra.sin-dato { background: repeating-linear-gradient(135deg, #C6CDD4 0 3px, #EEF1F4 3px 6px); }
+    .leyenda .cant { font-weight: 600; }
+    .leyenda .pct { color: var(--tinta-suave); font-size: 13px; }
+
+    /* Pestañas */
+    .tabs-barra { margin-top: 28px; border-bottom: 1px solid var(--linea); }
+    .tabs { display: flex; gap: 28px; }
+    .tabs button {
+      background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 12px 0 10px;
+      font: 600 18px/1.3 "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif; color: var(--tinta-suave);
+    }
+    .tabs button:hover { color: var(--acento); }
+    .tabs button[aria-selected="true"] { color: var(--acento); border-bottom-color: var(--acento); }
+
+    /* Tabla de resumen por funnel */
+    .tabla-envoltura { overflow-x: auto; border-top: 1px solid var(--linea); }
+    .tabla-resumen { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
+    .tabla-resumen th, .tabla-resumen td { padding: 10px 8px; border-bottom: 1px solid var(--linea); text-align: right; white-space: nowrap; }
+    .tabla-resumen th:first-child, .tabla-resumen td:first-child { text-align: left; position: sticky; left: 0; background: var(--papel); }
+    .tabla-resumen thead th { white-space: normal; vertical-align: bottom; font-weight: 600; line-height: 1.25; transition: opacity .15s; }
+    .tabla-resumen thead .muestra { margin-right: 6px; vertical-align: -2px; }
+    .tabla-resumen .nivel { display: block; font-size: 12px; font-weight: 400; color: var(--tinta-suave); }
+    .tabla-resumen td { transition: opacity .15s; }
+    .tabla-resumen td.total { font-weight: 600; }
+    .tabla-resumen td.cero { color: #9AA5B1; }
+    .tabla-resumen tfoot td { font-weight: 700; border-top: 2px solid var(--acento); border-bottom: 0; }
+    .tabla-resumen .apagado { opacity: .22; }
+    .celda-btn { background: none; border: 0; padding: 2px 6px; margin: -2px -6px; border-radius: 4px; font-weight: inherit; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+    .celda-btn:hover { text-decoration-color: currentColor; }
+    td.elegida { outline: 2px solid var(--acento); outline-offset: -2px; background: var(--acento-claro); }
+    .leads-panel { margin-top: 28px; border-top: 2px solid var(--acento); padding-top: 14px; scroll-margin-top: 16px; }
+    .leads-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .leads-cab h3 { margin: 0; font: 600 20px/1.3 "Bricolage Grotesque", sans-serif; }
+    .leads-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+    .leads-tabla-env { max-height: 380px; overflow: auto; margin-top: 12px; border: 1px solid var(--linea); }
+    .leads-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .leads-tabla th, .leads-tabla td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--linea); white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+    .leads-tabla th { position: sticky; top: 0; background: var(--banda); font-weight: 600; }
+    .leads-tabla a { color: var(--acento); }
+    .banda-valores { margin-top: 40px; background: #F7F6FF; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); padding-bottom: 24px; }
+    .valores { padding-top: 28px; }
+    .seccion.caja { margin-top: 32px; padding: 0 0 20px; border: 1px solid var(--linea); border-top: 3px solid var(--acento); }
+    .caja .seccion-cab { background: var(--banda); margin: 0 0 12px; padding: 16px 20px; }
+    .caja .filas, .caja .vacio, .caja .seccion-pie { margin-left: 20px; margin-right: 20px; }
+    .caja .vacio { border-top: 0; padding: 8px 0; }
+    #secciones { padding-bottom: 8px; }
+    .descartados { margin-top: 56px; padding: 0 0 20px; border: 1px solid var(--linea); border-top: 3px solid #B93A32; }
+    .descartados .seccion-cab { background: #FBEFEE; margin: 0 0 12px; padding: 16px 20px; }
+    .descartados .leads-tabla-env, .descartados .seccion-pie { margin-left: 20px; margin-right: 20px; }
+    .grupos-valores { border-top: 1px solid var(--linea); }
+    .grupo-valores { border-bottom: 1px solid var(--linea); }
+    .grupo-valores summary { display: flex; justify-content: space-between; gap: 12px; padding: 12px 8px; cursor: pointer; font-weight: 600; list-style: none; }
+    .grupo-valores summary::-webkit-details-marker { display: none; }
+    .grupo-valores summary::before { content: "+"; display: inline-block; width: 18px; font-weight: 400; }
+    .grupo-valores[open] summary::before { content: "\2212"; }
+    .grupo-valores summary:hover { background: var(--banda); }
+    .grupo-titulo { flex: 1; }
+    .grupo-estado { font-weight: 400; color: var(--tinta-suave); font-size: 14px; }
+    .grupo-estado.filtrado { color: var(--acento); font-weight: 600; }
+    .grupo-cuerpo { padding: 4px 8px 16px; }
+    .grupo-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 10px; }
+    .grupo-barra input[type="search"] { padding: 6px 10px; border: 1px solid #AEB9C4; border-radius: 6px; min-width: 220px; background: var(--papel); }
+    .valores-lista { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2px 16px; }
+    .valores-lista label { display: flex; align-items: baseline; gap: 8px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+    .valores-lista label:hover { background: var(--banda); }
+    .valores-lista input { flex: none; margin: 0; align-self: center; }
+    .valores-lista li { display: flex; align-items: center; gap: 4px; }
+    .valores-lista li > label { flex: 1; min-width: 0; }
+    .info-btn { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--tinta-suave); background: var(--papel); color: var(--tinta-suave); font: italic 700 12px/1 "Bricolage Grotesque", serif; padding: 0; }
+    .info-btn:hover, .info-btn[aria-expanded="true"] { background: var(--acento); border-color: var(--acento); color: #fff; }
+    .sin-dato-nota { margin: 10px 0 0; padding: 10px 14px; background: var(--banda); border-left: 3px solid var(--acento); font-size: 14px; max-width: 80ch; }
+    .valor-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .valor-cant { color: var(--tinta-suave); font-size: 13px; }
+    .valores-vacio { color: var(--tinta-suave); font-size: 14px; margin: 6px 0 0; }
+    .nota-tabla { margin: 12px 0 0; font-size: 13px; color: var(--tinta-suave); max-width: 80ch; }
+
+    /* Navegación entre secciones */
+    .nav-secciones { position: sticky; top: 0; z-index: 5; background: var(--papel); border-bottom: 1px solid var(--linea); }
+    .nav-secciones .pagina { display: flex; gap: 4px; overflow-x: auto; }
+    .nav-secciones a {
+      display: flex; align-items: baseline; gap: 8px; padding: 14px 14px 12px; color: var(--tinta); text-decoration: none; white-space: nowrap;
+      border-bottom: 3px solid transparent; margin-bottom: -1px; font-size: 14px;
+    }
+    .nav-secciones a:first-child { padding-left: 0; }
+    .nav-secciones a:hover { border-bottom-color: var(--acento); }
+    .nav-secciones .nav-cifra { font-weight: 600; }
+    .nav-secciones .nav-pct { font-size: 13px; color: var(--tinta-suave); }
+
+    /* Secciones */
+    .seccion { padding-top: 40px; scroll-margin-top: 56px; }
+    .seccion-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+    .seccion h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; }
+    .seccion-desc { margin: 4px 0 0; color: var(--tinta-suave); max-width: 64ch; }
+    .seccion-meta { text-align: right; flex: none; }
+    .seccion-meta .cifra { font-size: 24px; font-weight: 700; font-family: "Bricolage Grotesque", sans-serif; line-height: 1.2; }
+    .seccion-meta .detalle { font-size: 13px; color: var(--tinta-suave); }
+    .vacio { padding: 20px 0; color: var(--tinta-suave); border-top: 1px solid var(--linea); }
+
+    .filas { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linea); }
+    .fila { border-bottom: 1px solid var(--linea); }
+    .fila-cab { display: grid; grid-template-columns: minmax(160px, 32%) 56px 1fr; align-items: center; gap: 14px; width: 100%; text-align: left; background: none; border: 0; padding: 9px 8px; }
+    .fila-cab:hover { background: var(--banda); }
+    .fila-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fila-total { text-align: right; font-weight: 600; }
+    .barra-pista { display: block; }
+    .barra { display: flex; gap: 1px; height: 22px; min-width: 4px; }
+    .barra .seg { border-radius: 2px; }
+    .fila.abierta { margin: 10px 0; border: 1px solid var(--acento); border-left-width: 5px; background: #FAF9FF; }
+    .fila.abierta .fila-cab { background: var(--acento-claro); font-weight: 600; }
+    .fila.abierta .fila-detalle { background: #FAF9FF; border-top: 1px solid var(--linea); padding: 14px 16px 18px; }
+    .fila.abierta .ids-lista a { background: var(--papel); }
+    .fila.abierta .leads-tabla-env { background: var(--papel); }
+    .fila-detalle { padding: 4px 8px 16px; }
+    .fila-nombre-completo { margin: 0 0 8px; font-size: 14px; color: var(--tinta-suave); word-break: break-word; }
+    .cats { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 12px -6px; padding: 0; }
+    .cat { display: flex; align-items: center; gap: 7px; font-size: 14px; background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 8px 3px 6px; }
+    .cat:hover { background: var(--banda); }
+    .cat[aria-pressed="true"] { border-color: var(--acento); background: var(--banda); }
+    .cat .pct { color: var(--tinta-suave); font-size: 13px; }
+    .ids-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; font-size: 13px; color: var(--tinta-suave); }
+    .ids-vistas { display: inline-flex; border: 1px solid var(--acento); border-radius: 6px; overflow: hidden; }
+    .vista-btn { background: var(--papel); border: 0; padding: 3px 14px; font-size: 13px; }
+    .vista-btn + .vista-btn { border-left: 1px solid var(--acento); }
+    .vista-btn[aria-pressed="true"] { background: var(--acento); color: #fff; }
+    .ids-acciones { display: flex; gap: 16px; }
+    .ids-cab { flex-wrap: wrap; align-items: center; }
+    .ids-tabla .leads-tabla-env { margin-top: 0; max-height: 320px; }
+    .ids-lista { max-height: 150px; overflow-y: auto; padding: 2px 0; }
+    .ids-lista a {
+      display: inline-block; margin: 0 4px 4px 0; padding: 2px 9px; border: 1px solid var(--linea); border-radius: 4px;
+      font-size: 13px; color: var(--tinta); text-decoration: none;
+    }
+    .ids-lista a:hover { background: var(--banda); border-color: var(--acento); }
+    .seccion[data-expandido="false"] .extra { display: none; }
+    .seccion-pie { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+
+    .nota { margin: 48px auto 56px; font-size: 13px; color: var(--tinta-suave); }
+    .nota span { display: block; max-width: 70ch; }
+
+    /* Nivel 1: navegación entre páginas (pestañas con subrayado) */
+    .nx-top { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid var(--border-color); }
+    .nx-top-in { margin: 0 auto; max-width: 1760px; padding: 0 1rem; min-height: 54px; display: flex; align-items: stretch; gap: 8px; }
+    @media (min-width: 768px) { .nx-top-in { padding: 0 1.5rem; } }
+    @media (min-width: 1200px) { .nx-top-in { padding: 0 3rem; } }
+    .nx-brand { display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: var(--text-main); margin-right: 14px; flex: none; }
+    .nx-logo { width: 32px; height: 32px; border-radius: 9px; background: rgba(67,24,255,0.10); color: var(--accent-blue); display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; }
+    .nx-brand-name { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.01em; }
+    .nx-tabs { display: flex; align-items: stretch; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .nx-tabs::-webkit-scrollbar { display: none; }
+    .nx-tab { display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 0.92rem; font-weight: 600; color: var(--text-muted); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+    .nx-tab i { font-size: 0.85em; }
+    .nx-tab:hover { color: var(--accent-blue); }
+    .nx-tab.on { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
+    .nx-user { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }
+    .nx-user-text { line-height: 1.15; text-align: right; }
+    .nx-user-name { display: block; font-weight: 700; font-size: 0.85rem; color: var(--text-main); }
+    .nx-user-rol { font-size: 0.65rem; font-weight: 700; color: var(--accent-blue); letter-spacing: .4px; }
+    .nx-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(67,24,255,0.10); color: var(--accent-blue); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; }
+    .nx-logout { border: 0; background: transparent; width: 34px; height: 34px; border-radius: 9px; color: var(--text-muted); transition: .15s; display: inline-flex; align-items: center; justify-content: center; }
+    .nx-logout:hover { background: #F1F5F9; color: var(--danger); }
+    @media (max-width: 767.98px) {
+        .nx-top-in { flex-wrap: wrap; gap: 0; }
+        .nx-brand { min-height: 52px; margin-right: 0; }
+        .nx-user { min-height: 52px; }
+        .nx-user-text { display: none; }
+        .nx-tabs { order: 3; flex: 1 0 100%; border-top: 1px solid #EEF2F7; }
+        .nx-tab { padding: 0 14px; min-height: 44px; }
+    }
+
+    .nx-top-in { max-width: 1168px; }
+    @media (min-width: 1200px) { .nx-top-in { padding: 0 24px; } }
+
+    @media (max-width: 1080px) {
+      .filtros-grid { grid-template-columns: 1fr 1fr; }
+      .accion { grid-column: 1 / -1; }
+      .btn-principal { width: auto; }
+      .aviso { max-width: none; }
+    }
+    @media (max-width: 640px) {
+      .pagina { padding-left: 16px; padding-right: 16px; }
+      .cabecera { flex-direction: column; align-items: flex-start; }
+      .filtros-grid { grid-template-columns: 1fr; gap: 20px; }
+      .marca { grid-template-columns: 1fr; gap: 4px; }
+      .num-grande { font-size: 60px; }
+      .tabs { gap: 20px; }
+      .tabs button { font-size: 16px; }
+      .seccion-cab { flex-direction: column; }
+      .seccion-meta { text-align: left; }
+      .fila-cab { grid-template-columns: 1fr 48px; row-gap: 6px; }
+      .barra-pista { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .cinta-carga { animation: none; }
+      .seg, .chip span, .opcion span, .tabla-resumen td, .tabla-resumen th { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="nx-top">
+        <div class="nx-top-in">
+            <a class="nx-brand" href="index.html"><span class="nx-logo"><i class="fa-solid fa-robot" aria-hidden="true"></i></span><span class="nx-brand-name">Nexus</span></a>
+            <nav class="nx-tabs" aria-label="Secciones de Nexus">
+                <a class="nx-tab" href="index.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Proyectos</a>
+                <a class="nx-tab" href="campanias.html" data-nx-admin style="display:none;"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Campañas</a>
+                <a class="nx-tab" href="bots.html" data-nx-admin style="display:none;"><i class="fa-solid fa-microchip" aria-hidden="true"></i>Bots</a>
+                <a class="nx-tab on" href="funnel.html" aria-current="page" data-nx-admin style="display:none;"><i class="fa-solid fa-filter" aria-hidden="true"></i>Funnel</a>
+            </nav>
+            <div class="nx-user">
+                <div class="nx-user-text"><span class="nx-user-name" id="navUserNombre">--</span><span class="nx-user-rol" id="navUserRol">--</span></div>
+                <div class="nx-avatar" id="navAvatar" aria-hidden="true">?</div>
+                <button class="nx-logout" title="Cerrar sesión" aria-label="Cerrar sesión" onclick="nxSalir()"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </div>
+        </div>
+    </header>
+
+<header class="cabecera pagina">
+  <div>
+    <h1>Leads por funnel</h1>
+    <p class="subtitulo">Cuántos leads ingresaron y cómo los calificó la IA, según su campaña de origen.</p>
+  </div>
+  <p class="estado" id="estado" role="status" aria-live="polite"></p>
+</header>
+
+<form class="filtros" id="filtros">
+  <div class="pagina filtros-grid">
+    <fieldset>
+      <legend>Funnels</legend>
+      <div id="listaFunnels"></div>
+      <div class="atajos">
+        <button type="button" class="enlace" id="btnTodos">Marcar todos</button>
+        <button type="button" class="enlace" id="btnNinguno">Quitar todos</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Fecha de creación</legend>
+      <div class="opciones" id="atajosFecha"></div>
+      <div class="fechas">
+        <label>Desde<input type="date" id="desde"></label>
+        <label>Hasta<input type="date" id="hasta"></label>
+      </div>
+    </fieldset>
+
+    <div class="col-extra">
+      <fieldset>
+        <legend>Desglosar por</legend>
+        <div class="opciones">
+          <label class="opcion"><input type="radio" name="desglose" value="calificacion" checked><span>Calificación IA</span></label>
+          <label class="opcion"><input type="radio" name="desglose" value="tipoLead"><span>Tipo de lead</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Descartar leads vacíos</legend>
+        <div class="opciones" id="opcionesDescarte">
+          <label class="opcion"><input type="radio" name="descarte" value="ninguno" checked aria-describedby="avisoDescartar"><span>No descartar</span></label>
+          <label class="opcion"><input type="radio" name="descarte" value="tres"><span>Sin los 3 datos</span></label>
+          <label class="opcion"><input type="radio" name="descarte" value="cuatro"><span>Sin los 4 datos</span></label>
+        </div>
+        <p class="aviso" id="avisoDescartar" hidden></p>
+      </fieldset>
+    </div>
+
+    <div class="accion">
+      <button type="submit" class="btn-principal" id="btnConsultar">Consultar</button>
+      <p class="aviso" id="avisoFiltros" hidden>Cambiaste los filtros. Pulsa Consultar para actualizar el reporte.</p>
+    </div>
+  </div>
+</form>
+
+<div id="cargando" class="pagina mensaje" hidden>
+  <h2>Consultando Bitrix</h2>
+  <p>Con muchos leads puede tardar hasta un minuto.</p>
+  <div class="cinta-carga"></div>
+</div>
+
+<div id="error" class="pagina mensaje" hidden>
+  <h2 id="errorTitulo">No se pudo consultar Bitrix</h2>
+  <p id="errorTexto"></p>
+  <p class="detalle" id="errorDetalle"></p>
+  <button type="button" class="btn-secundario" id="btnReintentar">Reintentar</button>
+</div>
+
+<div id="resultado" hidden>
+  <section class="resumen pagina">
+    <div class="total-linea">
+      <span class="num-grande" id="totalLeads">0</span>
+      <span class="total-texto">leads ingresados</span>
+    </div>
+    <p class="contexto" id="contexto"></p>
+    <p class="consultado" id="consultadoEn"></p>
+    <p class="aviso-servidor" id="avisoServidor" hidden></p>
+    <div class="cinta" id="cinta"></div>
+    <ul class="leyenda" id="leyenda"></ul>
+  </section>
+
+  <div class="banda-valores">
+  <section class="pagina valores" id="valores">
+    <div class="seccion-cab">
+      <div>
+        <h2 style="font-size:24px">Filtrar por valor</h2>
+        <p class="seccion-desc">Marca los valores que quieres ver en el reporte. Aquí aparecen todos los que tienen los leads consultados, con su cantidad.</p>
+      </div>
+      <button type="button" class="enlace" id="btnTodosValores">Marcar todos los valores</button>
+    </div>
+    <div class="grupos-valores" id="gruposValores"></div>
+  </section>
+  </div>
+
+  <div class="tabs-barra">
+    <div class="pagina">
+      <div class="tabs" role="tablist" aria-label="Vistas del reporte" id="tabs">
+        <button type="button" role="tab" id="tab-resumen" aria-controls="panel-resumen" aria-selected="true">Resumen por funnel</button>
+        <button type="button" role="tab" id="tab-detalle" aria-controls="panel-detalle" aria-selected="false" tabindex="-1">Detalle por campaña</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen">
+    <section class="pagina seccion">
+      <div class="seccion-cab">
+        <div>
+          <h2>Resumen por funnel</h2>
+          <p class="seccion-desc">Leads creados en cada funnel y su Calificación IA.</p>
+        </div>
+        <div class="opciones" id="modoResumen">
+          <label class="opcion"><input type="radio" name="modoResumen" value="cantidad" checked><span>Cantidad</span></label>
+          <label class="opcion"><input type="radio" name="modoResumen" value="porcentaje"><span>Porcentaje</span></label>
+        </div>
+      </div>
+      <div class="tabla-envoltura"><table class="tabla-resumen" id="tablaResumen"></table></div>
+      <div class="seccion-pie">
+        <button type="button" class="btn-secundario" data-resumen="tabla">Descargar tabla</button>
+        <button type="button" class="btn-secundario" data-resumen="leads">Descargar leads</button>
+      </div>
+      <p class="nota-tabla" id="notaResumen"></p>
+      <div class="leads-panel" id="leadsResumen" hidden aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div id="panel-detalle" role="tabpanel" aria-labelledby="tab-detalle" hidden>
+    <nav class="nav-secciones" aria-label="Secciones del detalle"><div class="pagina" id="navLista"></div></nav>
+    <main class="pagina" id="secciones"></main>
+  </div>
+
+  <div class="pagina"><section class="descartados" id="descartados" hidden>
+    <div class="seccion-cab">
+      <div>
+        <h2>Leads descartados</h2>
+        <p class="seccion-desc">No aparecen en el reporte porque no tienen <span id="descartadosDatos">UTM Campaign, Origen Chatfuel ni RMKT_Nombre</span>.</p>
+      </div>
+      <div class="seccion-meta"><div class="cifra" id="descartadosCifra">0</div><div class="detalle">leads</div></div>
+    </div>
+    <div id="descartadosTabla"></div>
+    <div class="seccion-pie">
+      <button type="button" class="btn-secundario" data-desc="copiar">Copiar IDs</button>
+      <button type="button" class="btn-secundario" data-desc="csv">Descargar estos leads</button>
+    </div>
+  </section></div>
+
+  <p class="pagina nota"><span>Un mismo lead puede aparecer en más de una sección. Por ejemplo, si tiene UTM Campaign y también Origen Chatfuel.</span></p>
+</div>
+
+<script>
+var NX_OK = false;
+(function () {
+  var u = null;
+  try { u = JSON.parse(sessionStorage.getItem("nexus_session") || "null"); } catch (e) { u = null; }
+  if (!u || !u.password) { location.replace("index.html"); return; }
+  if (["ADMIN", "SOPORTE"].indexOf(String(u.rol || "").toUpperCase()) === -1) {
+    try { sessionStorage.setItem("nexus_aviso", "No tienes acceso a Funnel."); } catch (e) { }
+    location.replace("index.html"); return;
+  }
+  NX_OK = true;
+  var nombre = u.nombre || u.usuario || "?";
+  document.getElementById("navUserNombre").textContent = nombre;
+  document.getElementById("navUserRol").textContent = u.rol;
+  document.getElementById("navAvatar").textContent = String(nombre).trim().charAt(0).toUpperCase();
+  document.querySelectorAll("[data-nx-admin]").forEach(function (a) { a.style.display = "flex"; });
+})();
+function nxSalir() { sessionStorage.removeItem("nexus_session"); location.href = "index.html"; }
+var API_URL = "https://script.google.com/macros/s/AKfycbyjFld06JcEwJJNNZxRsvFZDylobdqO1ER0IES42Cj3dgVf_B_4MU3ejGMwQ3TCrj8jJA/exec";
+var BITRIX_PORTAL = "https://baltic.bitrix24.es";
+
+// Nombre con el que se muestran los leads que no tienen Calificación IA
+var NOMBRE_SIN_CALIFICACION = "No contactable";
+
+var FUNNELS = [
+  { id: 127, nombre: "Upgrade", marca: "BGU", resumen: "BGU Upgrade", activo: true },
+  { id: 228, nombre: "Doctorado", marca: "BGU", resumen: "BGU Doctorado", activo: false },
+  { id: 147, nombre: "Master", marca: "BGU", resumen: "BGU Master", activo: true },
+  { id: 115, nombre: "DCE", marca: "BGU", resumen: "BGU DCE", activo: true },
+  { id: 252, nombre: "ITAE", marca: "ITAE", resumen: "ITAE", activo: false },
+  { id: 25, nombre: "JVN", marca: "Neumann", resumen: "JVN", activo: false },
+  { id: 33, nombre: "IEMPRESA", marca: "IEMPRESA", resumen: "IEMPRESA", activo: false },
+  { id: 117, nombre: "MadisonOK", marca: "MadisonOK", resumen: "MadisonOK", activo: false }
+];
+
+var SECCIONES = [
+  {
+    id: "utm", titulo: "Campañas UTM", campo: "utm",
+    descripcion: "Leads que tienen UTM Campaign, agrupados por campaña.",
+    vacio: "Ningún lead de este rango tiene UTM Campaign. Prueba con otras fechas u otros funnels.",
+    filtrar: function (d) { return limpiar(d.utm) !== ""; }
+  },
+  {
+    id: "mensajeria", titulo: "Origen Chatfuel: mensajería", campo: "origen",
+    descripcion: "Leads cuyo Origen Chatfuel contiene \"Mensajería\", agrupados por origen.",
+    vacio: "Ningún lead de este rango viene de una campaña de mensajería. Prueba con otras fechas u otros funnels.",
+    filtrar: function (d) { return esMensajeria(d.origen); }
+  },
+  {
+    id: "otros", titulo: "Origen Chatfuel: otros valores", campo: "origen",
+    descripcion: "Leads con Origen Chatfuel distinto de mensajería, agrupados por origen.",
+    vacio: "Ningún lead de este rango tiene otro origen. Prueba con otras fechas u otros funnels.",
+    filtrar: function (d) { return limpiar(d.origen) !== "" && !esMensajeria(d.origen); }
+  },
+  {
+    id: "rmkt", titulo: "Remarketing", campo: "rmkt",
+    descripcion: "Leads que tienen RMKT_Nombre, agrupados por campaña de remarketing.",
+    vacio: "Ningún lead de este rango tiene RMKT_Nombre. Prueba con otras fechas u otros funnels.",
+    filtrar: function (d) { return limpiar(d.rmkt) !== ""; }
+  },
+  {
+    id: "origendeal", titulo: "Origen (Deal)", campo: "origenDeal",
+    descripcion: "Leads que tienen el campo Origen del deal, agrupados por origen.",
+    vacio: "Ningún lead de este rango tiene Origen (Deal). Prueba con otras fechas u otros funnels.",
+    filtrar: function (d) { return limpiar(d.origenDeal) !== ""; }
+  },
+  {
+    id: "sinorigen", titulo: "Sin UTM, origen ni RMKT", campo: "funnelNombre", todos: true,
+    descripcion: "Leads que no tienen UTM Campaign, Origen Chatfuel ni RMKT_Nombre, agrupados por funnel.",
+    vacio: "Todos los leads de este rango tienen al menos uno de los tres datos.",
+    filtrar: function (d) { return sinOrigen(d); }
+  }
+];
+
+// Escala de calidad: del mejor resultado (verde oscuro) al peor (rojo)
+var ESCALA_CALIDAD = [
+  { clave: "calificado", color: "#0B5D50", texto: "#FFFFFF" },
+  { clave: "decidido", color: "#187A68", texto: "#FFFFFF" },
+  { clave: "interesado", color: "#8FD0B4", texto: "#16222C" },
+  { clave: "ingresado", color: "#A9B4C0", texto: "#16222C" },
+  { clave: "no por el momento", color: "#F2B35E", texto: "#16222C" },
+  { clave: "no calificada", color: "#E5875A", texto: "#16222C" },
+  { clave: "no efectiva", color: "#B93A32", texto: "#FFFFFF" }
+];
+var COLORES_TIPO = ["#3B4A8C", "#7A5AA6", "#2F7FA8", "#B5835A", "#6B8E9B", "#9A6B8C", "#5D6D3F", "#7B8794"];
+
+// Columnas de la tabla de resumen, en el orden de la hoja de resumen
+var COLUMNAS_RESUMEN = [
+  { etiqueta: NOMBRE_SIN_CALIFICACION, sinDato: true, claves: [], nivel: "A" },
+  { etiqueta: "No efectivo", claves: ["no efectiva", "no efectivo"], nivel: "A" },
+  { etiqueta: "No por el momento", claves: ["no por el momento"], nivel: "B" },
+  { etiqueta: "No calificado", claves: ["no calificada", "no calificado"], nivel: "B" },
+  { etiqueta: "Calificado", claves: ["calificado", "calificada"], nivel: "C" },
+  { etiqueta: "Interesado", claves: ["interesado"], nivel: "D" },
+  { etiqueta: "Decidido", claves: ["decidido"], nivel: "E" }
+];
+
+var FILAS_VISIBLES = 12;
+
+// Campos que se pueden filtrar por valor
+var CAMPOS_FILTRO = [
+  { campo: "utm", titulo: "UTM Campaign" },
+  { campo: "origen", titulo: "Origen Chatfuel" },
+  { campo: "rmkt", titulo: "RMKT_Nombre" },
+  { campo: "origenDeal", titulo: "Origen (Deal)" },
+  { campo: "etapa", titulo: "Etapa" }
+];
+var SIN_DATO_TEXTO = "(Sin dato)";
+var excluidos = {};        // por campo: valores desmarcados
+var baseFiltrada = [];     // leads que pasan los filtros por valor
+var listaDescartados = []; // leads sin UTM, origen ni RMKT que se están descartando
+
+var deals = [];        // todos los leads de la consulta
+var vista = [];        // los que se muestran (sin los descartados, si se eligió)
+var consulta = { desde: "", hasta: "", funnels: [] };
+var datosSecciones = {};
+var focoActual = "";
+var seleccionResumen = null;
+var avisosServidor = [];
+
+// ---------- Utilidades ----------
+function limpiar(valor) {
+  var texto = String(valor === null || valor === undefined ? "" : valor).trim();
+  if (texto.toLowerCase() === "null") return "";
+  return texto;
+}
+
+function sinTildes(texto) {
+  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function clave(texto) {
+  return sinTildes(texto).replace(/[_\s]+/g, " ").trim();
+}
+
+function esMensajeria(origen) {
+  return sinTildes(limpiar(origen)).indexOf("mensajeria") !== -1;
+}
+
+// Los 3 datos: UTM Campaign, Origen Chatfuel y RMKT_Nombre. Los 4 datos suman Origen (Deal).
+function sinDatos(d, cuatro) {
+  var vacios = limpiar(d.utm) === "" && limpiar(d.origen) === "" && limpiar(d.rmkt) === "";
+  return cuatro ? vacios && limpiar(d.origenDeal) === "" : vacios;
+}
+
+function usaCuatro() {
+  return document.querySelector('input[name="descarte"]:checked').value === "cuatro";
+}
+
+function sinOrigen(d) {
+  return sinDatos(d, usaCuatro());
+}
+
+function textoDatos() {
+  return usaCuatro() ? "UTM Campaign, Origen Chatfuel, RMKT_Nombre ni Origen (Deal)" : "UTM Campaign, Origen Chatfuel ni RMKT_Nombre";
+}
+
+// Nombres de campaña y origen: se muestran tal cual vienen
+function etiqueta(valor) {
+  return limpiar(valor) || "Sin dato";
+}
+
+// Categorías (calificación, tipo de lead): "No_por_el_momento" se muestra "No por el momento"
+function categoriaDe(valor, desglose) {
+  var texto = limpiar(valor).replace(/_/g, " ");
+  if (texto) return texto;
+  return desglose === "calificacion" ? NOMBRE_SIN_CALIFICACION : "Sin dato";
+}
+
+function esSinDato(categoria) {
+  return categoria === "Sin dato" || categoria === NOMBRE_SIN_CALIFICACION;
+}
+
+function desgloseActual() {
+  return document.querySelector('input[name="desglose"]:checked').value;
+}
+
+function descartando() {
+  return document.querySelector('input[name="descarte"]:checked').value !== "ninguno";
+}
+
+// Los valores vienen del CRM (la UTM la puede escribir cualquiera): se escapan antes de mostrarlos
+function escapar(texto) {
+  return String(texto).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function numero(n) {
+  return n.toLocaleString("es-PE");
+}
+
+function porcentaje(parte, total) {
+  if (!total) return "0 %";
+  var valor = (parte / total) * 100;
+  return (valor < 1 && parte > 0 ? "<1" : Math.round(valor)) + " %";
+}
+
+function colorConTransparencia(hex, alfa) {
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + alfa + ")";
+}
+
+function formatoFecha(fecha) {
+  var mes = ("0" + (fecha.getMonth() + 1)).slice(-2);
+  var dia = ("0" + fecha.getDate()).slice(-2);
+  return fecha.getFullYear() + "-" + mes + "-" + dia;
+}
+
+function leerFecha(texto) {
+  var partes = texto.split("-");
+  return new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+}
+
+function fechaLarga(fecha, conAnio) {
+  var opciones = { day: "numeric", month: "long" };
+  if (conAnio) opciones.year = "numeric";
+  return fecha.toLocaleDateString("es-PE", opciones);
+}
+
+function textoRango(desde, hasta) {
+  var a = leerFecha(desde);
+  var b = leerFecha(hasta);
+  if (desde === hasta) return "El " + fechaLarga(a, true);
+  var mismoAnio = a.getFullYear() === b.getFullYear();
+  return "Del " + fechaLarga(a, !mismoAnio) + " al " + fechaLarga(b, true);
+}
+
+function textoLista(nombres) {
+  if (nombres.length > 4) return nombres.length + " funnels";
+  if (nombres.length === 1) return nombres[0];
+  return nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1];
+}
+
+function nombreFunnel(id) {
+  var funnel = FUNNELS.find(function (f) { return String(f.id) === String(id); });
+  return funnel ? funnel.resumen : "Funnel " + id;
+}
+
+// ---------- Filtros por valor ----------
+function pasaFiltros(d) {
+  for (var i = 0; i < CAMPOS_FILTRO.length; i++) {
+    var campo = CAMPOS_FILTRO[i].campo;
+    if (excluidos[campo]["v:" + limpiar(d[campo])]) return false;
+  }
+  return true;
+}
+
+function valoresFiltrados() {
+  return CAMPOS_FILTRO.filter(function (c) {
+    return Object.keys(excluidos[c.campo]).length > 0;
+  }).length;
+}
+
+function dibujarFiltrosValores() {
+  var html = "";
+  CAMPOS_FILTRO.forEach(function (cf) {
+    excluidos[cf.campo] = {};
+    var conteo = {};
+    deals.forEach(function (d) {
+      var v = limpiar(d[cf.campo]);
+      conteo[v] = (conteo[v] || 0) + 1;
+    });
+    var valores = Object.keys(conteo).sort(function (a, b) {
+      if (a === "") return 1;
+      if (b === "") return -1;
+      return conteo[b] - conteo[a];
+    });
+
+    var items = valores.map(function (v) {
+      var texto = v === "" ? SIN_DATO_TEXTO : v;
+      var info = v === "" ? '<button type="button" class="info-btn" aria-label="Qué significa (Sin dato)" aria-expanded="false" ' +
+        'title="Qué significa (Sin dato)">i</button>' : "";
+      return '<li><label title="' + escapar(texto) + '"><input type="checkbox" checked data-campo="' + cf.campo +
+        '" data-valor="' + escapar(v) + '"><span class="valor-texto">' + escapar(texto) + '</span><span class="valor-cant">' +
+        numero(conteo[v]) + "</span></label>" + info + "</li>";
+    }).join("");
+
+    var sinEtapas = cf.campo === "etapa" && valores.length === 1 && valores[0] === "";
+    var avisoEtapa = sinEtapas ? '<p class="sin-dato-nota" style="border-left-color:#B93A32"><b>Bitrix no devolvió etapas.</b> ' +
+      'Lo más probable es que el Code.gs publicado sea una versión anterior. Pega el Code.gs nuevo y publica una nueva versión de la implementación.</p>' : "";
+    html += '<details class="grupo-valores"' + (sinEtapas ? " open" : "") + ' data-campo="' + cf.campo + '"><summary><span class="grupo-titulo">' + cf.titulo +
+      '</span><span class="grupo-estado"></span></summary><div class="grupo-cuerpo"><div class="grupo-barra">' +
+      '<input type="search" placeholder="Buscar valor" aria-label="Buscar en ' + cf.titulo + '">' +
+      '<button type="button" class="enlace" data-sel="todos">Marcar los visibles</button>' +
+      '<button type="button" class="enlace" data-sel="ninguno">Quitar los visibles</button></div>' +
+      '<ul class="valores-lista">' + items + '</ul>' + avisoEtapa +
+      '<p class="sin-dato-nota" hidden><b>(Sin dato)</b> son los leads que no tienen <b>' + cf.titulo + '</b> (el campo está vacío). ' +
+      'Si lo desmarcas, esos leads se quitan del reporte. Ojo: un lead suele tener solo uno de estos datos, ' +
+      'así que desmarcar (Sin dato) en un campo también quita a los leads que sí tienen valor en los otros campos.</p>' +
+      '<p class="valores-vacio" hidden>Ningún valor coincide con la búsqueda.</p></div></details>';
+  });
+  document.getElementById("gruposValores").innerHTML = html;
+  CAMPOS_FILTRO.forEach(function (cf) { estadoGrupo(cf.campo); });
+}
+
+function estadoGrupo(campo) {
+  var grupo = document.querySelector('.grupo-valores[data-campo="' + campo + '"]');
+  var cajas = grupo.querySelectorAll("input[type=checkbox]");
+  var marcadas = grupo.querySelectorAll("input[type=checkbox]:checked").length;
+  var estado = grupo.querySelector(".grupo-estado");
+  estado.textContent = marcadas + " de " + cajas.length + " valores";
+  estado.classList.toggle("filtrado", marcadas !== cajas.length);
+}
+
+function cambiarValor(caja) {
+  var excl = excluidos[caja.dataset.campo];
+  if (caja.checked) delete excl["v:" + caja.dataset.valor];
+  else excl["v:" + caja.dataset.valor] = true;
+}
+
+function refrescarPorValores(campo) {
+  estadoGrupo(campo);
+  if (deals.length > 0) dibujar();
+}
+
+// ---------- Filtros ----------
+function crearFiltros() {
+  var marcas = [];
+  FUNNELS.forEach(function (f) {
+    if (marcas.indexOf(f.marca) === -1) marcas.push(f.marca);
+  });
+
+  var html = "";
+  marcas.forEach(function (marca) {
+    var delaMarca = FUNNELS.filter(function (f) { return f.marca === marca; });
+    // Si la marca tiene un solo funnel con su mismo nombre, no se repite
+    var nombreMarca = marca;
+    html += '<div class="marca"><span class="marca-nombre">' + nombreMarca + '</span><div class="chips">';
+    delaMarca.forEach(function (f) {
+      html += '<label class="chip"><input type="checkbox" name="funnel" value="' + f.id + '"' +
+        (f.activo ? " checked" : "") + '><span>' + f.nombre + '</span></label>';
+    });
+    html += "</div></div>";
+  });
+  document.getElementById("listaFunnels").innerHTML = html;
+
+  var atajos = [
+    { id: "hoy", texto: "Hoy" },
+    { id: "7dias", texto: "Últimos 7 días" },
+    { id: "mes", texto: "Este mes" },
+    { id: "mesPasado", texto: "Mes pasado" }
+  ];
+  var htmlAtajos = "";
+  atajos.forEach(function (a) {
+    htmlAtajos += '<label class="opcion"><input type="radio" name="atajo" value="' + a.id + '"><span>' + a.texto + '</span></label>';
+  });
+  document.getElementById("atajosFecha").innerHTML = htmlAtajos;
+
+  aplicarAtajo("mes");
+  document.querySelector('input[name="atajo"][value="mes"]').checked = true;
+}
+
+function aplicarAtajo(id) {
+  var hoy = new Date();
+  var desde = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  var hasta = hoy;
+
+  if (id === "hoy") desde = hoy;
+  if (id === "7dias") desde = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 6);
+  if (id === "mesPasado") {
+    desde = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+    hasta = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
+  }
+
+  document.getElementById("desde").value = formatoFecha(desde);
+  document.getElementById("hasta").value = formatoFecha(hasta);
+}
+
+function marcarFiltrosCambiados() {
+  if (deals.length > 0 || consulta.desde) document.getElementById("avisoFiltros").hidden = false;
+}
+
+function funnelsMarcados() {
+  return FUNNELS.filter(function (f) {
+    return document.querySelector('input[name="funnel"][value="' + f.id + '"]').checked;
+  });
+}
+
+// ---------- Estados de pantalla ----------
+function mostrarPantalla(cual) {
+  document.getElementById("cargando").hidden = cual !== "cargando";
+  document.getElementById("error").hidden = cual !== "error";
+  document.getElementById("resultado").hidden = cual !== "resultado";
+}
+
+function mostrarError(titulo, texto, detalle) {
+  document.getElementById("errorTitulo").textContent = titulo;
+  document.getElementById("errorTexto").textContent = texto;
+  document.getElementById("errorDetalle").textContent = detalle || "";
+  mostrarPantalla("error");
+}
+
+// ---------- Consulta ----------
+async function consultar() {
+  var seleccion = funnelsMarcados();
+  var desde = document.getElementById("desde").value;
+  var hasta = document.getElementById("hasta").value;
+
+  if (seleccion.length === 0) {
+    return mostrarError("Falta elegir un funnel", "Marca al menos un funnel y vuelve a consultar.");
+  }
+  if (!desde || !hasta) {
+    return mostrarError("Falta el rango de fechas", "Indica la fecha de inicio y la fecha final y vuelve a consultar.");
+  }
+  if (desde > hasta) {
+    return mostrarError("Las fechas están al revés", "La fecha \"Desde\" debe ser anterior o igual a \"Hasta\".");
+  }
+  if (API_URL.indexOf("PEGAR") !== -1) {
+    return mostrarError("Falta conectar el reporte",
+      "Pega la URL de la aplicación web de Apps Script en la variable API_URL, dentro de index.html.");
+  }
+
+  mostrarPantalla("cargando");
+  document.getElementById("btnConsultar").disabled = true;
+  document.getElementById("avisoFiltros").hidden = true;
+  document.getElementById("estado").textContent = "Consultando...";
+
+  try {
+    var ids = seleccion.map(function (f) { return f.id; });
+    var url = API_URL + "?funnels=" + ids.join(",") + "&desde=" + desde + "&hasta=" + hasta;
+    var respuesta = await fetch(url);
+    var data = await respuesta.json();
+    if (!data.ok) throw new Error(data.error);
+
+    deals = data.deals;
+    avisosServidor = data.avisos || [];
+    deals.forEach(function (d) { d.funnelNombre = nombreFunnel(d.funnel); });
+    consulta = { desde: desde, hasta: hasta, funnels: seleccion };
+    consulta.momento = new Date().toLocaleString("es-PE", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    focoActual = "";
+    seleccionResumen = null;
+    dibujarFiltrosValores();
+    dibujar();
+    mostrarPantalla("resultado");
+    document.getElementById("estado").textContent = "Actualizado a las " +
+      new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+  } catch (error) {
+    document.getElementById("estado").textContent = "";
+    mostrarError("No se pudo consultar Bitrix",
+      "Revisa que el Apps Script esté implementado como aplicación web y que la propiedad BITRIX_URL esté configurada. Luego vuelve a intentar.",
+      "Detalle técnico: " + error.message);
+  }
+
+  document.getElementById("btnConsultar").disabled = false;
+}
+
+// ---------- Categorías y colores ----------
+function posicionCategoria(categoria, desglose) {
+  if (esSinDato(categoria)) return 100;
+  if (desglose === "calificacion") {
+    var k = clave(categoria);
+    for (var i = 0; i < ESCALA_CALIDAD.length; i++) {
+      if (ESCALA_CALIDAD[i].clave === k) return i;
+    }
+  }
+  return 50;
+}
+
+function contarCategorias(lista, desglose) {
+  var conteo = {};
+  lista.forEach(function (d) {
+    var categoria = categoriaDe(d[desglose], desglose);
+    conteo[categoria] = (conteo[categoria] || 0) + 1;
+  });
+  return conteo;
+}
+
+function ordenarCategorias(conteo, desglose) {
+  var categorias = Object.keys(conteo);
+  categorias.sort(function (a, b) {
+    var pa = posicionCategoria(a, desglose);
+    var pb = posicionCategoria(b, desglose);
+    if (pa !== pb) return pa - pb;
+    return conteo[b] - conteo[a];
+  });
+  return categorias;
+}
+
+function estiloCategoria(categoria, categorias, desglose) {
+  if (esSinDato(categoria)) return { color: "", texto: "#16222C", sinDato: true };
+  if (desglose === "calificacion") {
+    var k = clave(categoria);
+    for (var i = 0; i < ESCALA_CALIDAD.length; i++) {
+      if (ESCALA_CALIDAD[i].clave === k) return ESCALA_CALIDAD[i];
+    }
+  }
+  var orden = categorias.filter(function (c) { return posicionCategoria(c, desglose) === 50; });
+  var color = COLORES_TIPO[orden.indexOf(categoria) % COLORES_TIPO.length];
+  return { color: color, texto: "#FFFFFF" };
+}
+
+function htmlMuestra(estilo) {
+  return '<i class="muestra' + (estilo.sinDato ? " sin-dato" : "") + '" style="' +
+    (estilo.sinDato ? "" : "background:" + estilo.color) + '"></i>';
+}
+
+function htmlSegmento(categoria, cantidad, total, categorias, desglose, conNumero) {
+  var estilo = estiloCategoria(categoria, categorias, desglose);
+  var titulo = categoria + ": " + numero(cantidad) + " (" + porcentaje(cantidad, total) + ")";
+  var fondo = estilo.sinDato ? "" : "background:" + estilo.color + ";";
+  var mostrarNumero = conNumero && cantidad / total >= 0.05;
+  return '<span class="seg' + (estilo.sinDato ? " sin-dato" : "") + '" data-cat="' + escapar(categoria) + '" title="' +
+    escapar(titulo) + '" style="flex:' + cantidad + ' 1 0;' + fondo + "color:" + estilo.texto + ';">' +
+    (mostrarNumero ? numero(cantidad) : "") + "</span>";
+}
+
+// ---------- Dibujar ----------
+function dibujar() {
+  var desglose = desgloseActual();
+  baseFiltrada = deals.filter(pasaFiltros);
+  var descartados = baseFiltrada.filter(sinOrigen);
+  vista = descartando() ? baseFiltrada.filter(function (d) { return !sinOrigen(d); }) : baseFiltrada.slice();
+
+  var aviso = document.getElementById("avisoDescartar");
+  aviso.textContent = numero(baseFiltrada.filter(function (d) { return sinDatos(d, false); }).length) + " leads sin los 3 datos y " +
+    numero(baseFiltrada.filter(function (d) { return sinDatos(d, true); }).length) + " sin los 4, de " + numero(baseFiltrada.length) + ".";
+  aviso.hidden = false;
+
+  var contexto = textoRango(consulta.desde, consulta.hasta) + ", en " +
+    textoLista(consulta.funnels.map(function (f) { return f.nombre; })) + ".";
+  if (descartando() && descartados.length > 0) {
+    contexto += " Se descartaron " + numero(descartados.length) + " leads sin " + textoDatos() + ".";
+  }
+
+  var activos = valoresFiltrados();
+  if (activos > 0) {
+    contexto += " Con filtros por valor en " + activos + (activos === 1 ? " campo" : " campos") + ": " +
+      numero(baseFiltrada.length) + " de " + numero(deals.length) + " leads consultados.";
+  }
+
+  var avisoServidor = document.getElementById("avisoServidor");
+  avisoServidor.textContent = avisosServidor.join(" ");
+  avisoServidor.hidden = avisosServidor.length === 0;
+  document.getElementById("consultadoEn").textContent = "Consultado en Bitrix el " + consulta.momento;
+  document.getElementById("totalLeads").textContent = numero(vista.length);
+  document.getElementById("contexto").textContent = contexto;
+
+  var conteo = contarCategorias(vista, desglose);
+  dibujarCinta(conteo, ordenarCategorias(conteo, desglose), desglose);
+  dibujarResumen();
+  dibujarSecciones(desglose);
+  dibujarDescartados(descartados);
+  aplicarFoco();
+}
+
+function dibujarCinta(conteo, categorias, desglose) {
+  var cinta = document.getElementById("cinta");
+  var leyenda = document.getElementById("leyenda");
+
+  if (vista.length === 0) {
+    cinta.innerHTML = "";
+    leyenda.innerHTML = '<li class="detalle">No hay leads en este rango. Prueba con otras fechas u otros funnels.</li>';
+    return;
+  }
+
+  var htmlCinta = "";
+  var htmlLeyenda = "";
+  categorias.forEach(function (categoria) {
+    var cantidad = conteo[categoria];
+    var estilo = estiloCategoria(categoria, categorias, desglose);
+    htmlCinta += htmlSegmento(categoria, cantidad, vista.length, categorias, desglose, true);
+    htmlLeyenda += '<li><button type="button" data-cat="' + escapar(categoria) + '" aria-pressed="false">' +
+      htmlMuestra(estilo) + "<span>" + escapar(categoria) + '</span><span class="cant">' + numero(cantidad) + '</span>' +
+      '<span class="pct">' + porcentaje(cantidad, vista.length) + "</span></button></li>";
+  });
+  cinta.innerHTML = htmlCinta;
+  leyenda.innerHTML = htmlLeyenda;
+}
+
+// ---------- Leads descartados ----------
+function dibujarDescartados(descartados) {
+  var seccion = document.getElementById("descartados");
+  listaDescartados = (descartando() ? descartados : []).slice().sort(function (a, b) { return Number(b.id) - Number(a.id); });
+  seccion.hidden = listaDescartados.length === 0;
+  if (seccion.hidden) return;
+  document.getElementById("descartadosDatos").textContent = textoDatos();
+  document.getElementById("descartadosCifra").textContent = numero(listaDescartados.length);
+  document.getElementById("descartadosTabla").innerHTML = htmlTablaLeads(listaDescartados);
+}
+
+// ---------- Resumen por funnel ----------
+function indiceColumna(d) {
+  var calificacion = limpiar(d.calificacion);
+  if (calificacion === "") return 0;
+  var k = clave(calificacion);
+  for (var i = 0; i < COLUMNAS_RESUMEN.length; i++) {
+    if (COLUMNAS_RESUMEN[i].claves.indexOf(k) !== -1) return i;
+  }
+  return -1;
+}
+
+function calcularResumen() {
+  var columnas = COLUMNAS_RESUMEN.slice();
+  var filas = consulta.funnels.map(function (f) {
+    return { nombre: f.resumen, id: String(f.id), total: 0, cuentas: columnas.map(function () { return 0; }), otros: 0 };
+  });
+
+  vista.forEach(function (d) {
+    var fila = filas.find(function (f) { return f.id === String(d.funnel); });
+    if (!fila) return;
+    fila.total++;
+    var i = indiceColumna(d);
+    if (i === -1) fila.otros++;
+    else fila.cuentas[i]++;
+  });
+
+  var hayOtros = filas.some(function (f) { return f.otros > 0; });
+  return { columnas: columnas, filas: filas, hayOtros: hayOtros };
+}
+
+function colorColumna(columna) {
+  if (columna.sinDato) return "";
+  for (var i = 0; i < ESCALA_CALIDAD.length; i++) {
+    if (columna.claves.indexOf(ESCALA_CALIDAD[i].clave) !== -1) return ESCALA_CALIDAD[i].color;
+  }
+  return "#A9B4C0";
+}
+
+function dibujarResumen() {
+  var modo = document.querySelector('input[name="modoResumen"]:checked').value;
+  var datos = calcularResumen();
+  var columnas = datos.columnas;
+
+  var html = "<thead><tr><th>Funnel</th><th>Total de leads creados</th>";
+  columnas.forEach(function (c, i) {
+    var color = colorColumna(c);
+    var muestra = '<i class="muestra' + (c.sinDato ? " sin-dato" : "") + '" style="' + (color ? "background:" + color : "") + '"></i>';
+    html += '<th data-col="' + i + '">' + muestra + escapar(c.etiqueta) +
+      '<span class="nivel" title="Nivel de calificación">' + c.nivel + "</span></th>";
+  });
+  if (datos.hayOtros) html += '<th data-col="otros">Otros<span class="nivel">&nbsp;</span></th>';
+  html += "</tr></thead><tbody>";
+
+  var totales = { total: 0, cuentas: columnas.map(function () { return 0; }), otros: 0 };
+
+  datos.filas.forEach(function (fila) {
+    html += "<tr><td>" + escapar(fila.nombre) + '</td><td class="total" data-col="todas" data-f="' + fila.id + '">' + botonCelda(numero(fila.total), fila.id, "todas", fila.total) + "</td>";
+    columnas.forEach(function (c, i) {
+      var cantidad = fila.cuentas[i];
+      html += celdaResumen(cantidad, fila.total, modo, colorColumna(c), i, fila.id);
+      totales.cuentas[i] += cantidad;
+    });
+    if (datos.hayOtros) html += celdaResumen(fila.otros, fila.total, modo, "#A9B4C0", "otros", fila.id);
+    totales.total += fila.total;
+    totales.otros += fila.otros;
+    html += "</tr>";
+  });
+
+  html += '</tbody><tfoot><tr><td>Total</td><td data-col="todas" data-f="todos">' + botonCelda(numero(totales.total), "todos", "todas", totales.total) + "</td>";
+  columnas.forEach(function (c, i) {
+    html += '<td data-col="' + i + '" data-f="todos">' + botonCelda(textoCelda(totales.cuentas[i], totales.total, modo), "todos", i, totales.cuentas[i]) + "</td>";
+  });
+  if (datos.hayOtros) html += '<td data-col="otros" data-f="todos">' + botonCelda(textoCelda(totales.otros, totales.total, modo), "todos", "otros", totales.otros) + "</td>";
+  html += "</tr></tfoot>";
+
+  document.getElementById("tablaResumen").innerHTML = html;
+
+  var nota = NOMBRE_SIN_CALIFICACION + " agrupa los leads que no tienen Calificación IA. El resumen siempre usa la Calificación IA.";
+  if (modo === "porcentaje") nota += " Cada porcentaje es sobre el total de leads del funnel.";
+  document.getElementById("notaResumen").textContent = nota;
+  pintarLeadsResumen();
+}
+
+// ---------- Tabla de leads (la usan el resumen y el detalle) ----------
+function htmlTablaLeads(lista) {
+  var filas = lista.map(function (d) {
+    var id = String(d.id).replace(/\D/g, "");
+    return "<tr><td><a href=\"" + BITRIX_PORTAL + "/crm/deal/details/" + id + "/\" target=\"_blank\" rel=\"noopener\">" + id + "</a></td>" +
+      "<td>" + escapar(limpiar(d.celular)) + "</td>" +
+      "<td>" + escapar(d.funnelNombre) + "</td><td>" + escapar(String(d.fecha).slice(0, 10)) + "</td>" +
+      "<td title=\"" + escapar(limpiar(d.utm)) + "\">" + escapar(limpiar(d.utm)) + "</td>" +
+      "<td>" + escapar(limpiar(d.origen)) + "</td><td>" + escapar(limpiar(d.rmkt)) + "</td>" +
+      "<td>" + escapar(limpiar(d.origenDeal)) + "</td>" +
+      "<td>" + escapar(limpiar(d.etapa)) + "</td>" +
+      "<td>" + escapar(categoriaDe(d.calificacion, "calificacion")) + "</td>" +
+      "<td>" + escapar(categoriaDe(d.tipoLead, "tipoLead")) + "</td></tr>";
+  }).join("");
+  return '<div class="leads-tabla-env"><table class="leads-tabla"><thead><tr><th>ID deal</th><th>Celular</th><th>Funnel</th><th>Fecha</th><th>UTM Campaign</th><th>Origen Chatfuel</th><th>RMKT_Nombre</th><th>Origen (Deal)</th><th>Etapa</th><th>Calificación IA</th><th>Tipo de lead</th></tr></thead><tbody>' +
+    filas + "</tbody></table></div>";
+}
+
+// ---------- Leads de una celda del resumen ----------
+function leadsDeSeleccion() {
+  if (!seleccionResumen) return [];
+  var s = seleccionResumen;
+  return vista.filter(function (d) {
+    if (s.f !== "todos" && String(d.funnel) !== s.f) return false;
+    if (s.c === "todas") return true;
+    var i = indiceColumna(d);
+    return s.c === "otros" ? i === -1 : i === Number(s.c);
+  }).sort(function (a, b) { return Number(b.id) - Number(a.id); });
+}
+
+function pintarLeadsResumen() {
+  var panel = document.getElementById("leadsResumen");
+  document.querySelectorAll("#tablaResumen td.elegida").forEach(function (td) { td.classList.remove("elegida"); });
+  var lista = leadsDeSeleccion();
+  if (!seleccionResumen || lista.length === 0) {
+    panel.hidden = true;
+    return;
+  }
+  var s = seleccionResumen;
+  var td = document.querySelector('#tablaResumen td[data-f="' + s.f + '"][data-col="' + s.c + '"]');
+  if (td) td.classList.add("elegida");
+
+  var funnel = s.f === "todos" ? "Todos los funnels" : nombreFunnel(s.f);
+  var col = s.c === "todas" ? "Todas las calificaciones" : s.c === "otros" ? "Otros" : COLUMNAS_RESUMEN[Number(s.c)].etiqueta;
+  panel.innerHTML = '<div class="leads-cab"><h3>' + escapar(funnel) + " · " + escapar(col) + " · " + numero(lista.length) + " leads</h3>" +
+    '<div class="leads-acciones"><button type="button" class="btn-secundario" data-leads="copiar">Copiar IDs</button>' +
+    '<button type="button" class="btn-secundario" data-leads="csv">Descargar estos leads</button>' +
+    '<button type="button" class="btn-secundario" data-leads="cerrar">Cerrar</button></div></div>' +
+    htmlTablaLeads(lista);
+  panel.hidden = false;
+}
+
+function textoCelda(cantidad, total, modo) {
+  if (cantidad === 0) return "–";
+  return modo === "porcentaje" ? porcentaje(cantidad, total) : numero(cantidad);
+}
+
+function botonCelda(texto, f, c, cantidad) {
+  if (cantidad === 0) return texto;
+  return '<button type="button" class="celda-btn" data-f="' + f + '" data-c="' + c + '" title="Ver los leads">' + texto + "</button>";
+}
+
+function celdaResumen(cantidad, total, modo, color, columna, f) {
+  var estilo = "";
+  if (cantidad > 0 && total > 0) {
+    var tono = color || "#7B8794";
+    estilo = ' style="background:' + colorConTransparencia(tono, 0.06 + 0.29 * (cantidad / total)) + '"';
+  }
+  return '<td class="' + (cantidad === 0 ? "cero" : "") + '" data-col="' + columna + '" data-f="' + f + '"' + estilo + ">" +
+    botonCelda(textoCelda(cantidad, total, modo), f, columna, cantidad) + "</td>";
+}
+
+// ---------- Detalle por campaña ----------
+function agrupar(lista, campo, desglose) {
+  var grupos = {};
+  lista.forEach(function (d) {
+    var valor = etiqueta(d[campo]);
+    var categoria = categoriaDe(d[desglose], desglose);
+    if (!grupos[valor]) grupos[valor] = { valor: valor, total: 0, cuentas: {}, leads: [] };
+    grupos[valor].total++;
+    grupos[valor].cuentas[categoria] = (grupos[valor].cuentas[categoria] || 0) + 1;
+    grupos[valor].leads.push({ id: d.id, categoria: categoria, deal: d });
+  });
+
+  var filas = Object.keys(grupos).map(function (k) { return grupos[k]; });
+  filas.sort(function (a, b) { return b.total - a.total; });
+  return filas;
+}
+
+function dibujarSecciones(desglose) {
+  var categorias = ordenarCategorias(contarCategorias(vista, desglose), desglose);
+  var htmlNav = "";
+  var htmlSecciones = "";
+  datosSecciones = {};
+
+  SECCIONES.forEach(function (seccion) {
+    var origen = seccion.todos ? baseFiltrada : vista;
+    var lista = origen.filter(seccion.filtrar);
+    var filas = agrupar(lista, seccion.campo, desglose);
+    var base = seccion.todos ? baseFiltrada.length : vista.length;
+    var sobre = seccion.todos ? "de los leads consultados" : "de los leads";
+    datosSecciones[seccion.id] = { filas: filas, categorias: categorias, lista: lista, titulo: tituloSeccion(seccion), desglose: desglose };
+
+    htmlNav += '<a href="#sec-' + seccion.id + '"><span>' + tituloSeccion(seccion) + '</span>' +
+      '<span class="nav-cifra">' + numero(lista.length) + '</span>' +
+      '<span class="nav-pct">' + porcentaje(lista.length, base) + "</span></a>";
+    htmlSecciones += htmlSeccion(seccion, lista, filas, categorias, desglose, base, sobre);
+  });
+
+  document.getElementById("navLista").innerHTML = htmlNav;
+  document.getElementById("secciones").innerHTML = htmlSecciones;
+}
+
+function tituloSeccion(seccion) {
+  if (seccion.id === "sinorigen" && usaCuatro()) return "Sin UTM, origen, RMKT ni Origen (Deal)";
+  return seccion.titulo;
+}
+
+function htmlSeccion(seccion, lista, filas, categorias, desglose, base, sobre) {
+  var descripcion = seccion.descripcion;
+  if (seccion.id === "sinorigen") descripcion = "Leads que no tienen " + textoDatos() + ", agrupados por funnel.";
+  if (seccion.todos && descartando()) descripcion += " Están descartados del resto del reporte.";
+
+  var html = '<section class="seccion caja" id="sec-' + seccion.id + '" data-expandido="false">' +
+    '<div class="seccion-cab"><div><h2>' + tituloSeccion(seccion) + '</h2><p class="seccion-desc">' + descripcion + "</p></div>" +
+    '<div class="seccion-meta"><div class="cifra">' + numero(lista.length) + '</div>' +
+    '<div class="detalle">' + porcentaje(lista.length, base) + " " + sobre + "</div></div></div>";
+
+  if (lista.length === 0) {
+    return html + '<p class="vacio">' + seccion.vacio + "</p></section>";
+  }
+
+  var maximo = filas[0].total;
+  html += '<ul class="filas">';
+  filas.forEach(function (fila, i) {
+    var ancho = Math.max((fila.total / maximo) * 100, 0.5);
+    var segmentos = "";
+    var botones = "";
+    categorias.forEach(function (categoria) {
+      var cantidad = fila.cuentas[categoria] || 0;
+      if (cantidad === 0) return;
+      var estilo = estiloCategoria(categoria, categorias, desglose);
+      segmentos += htmlSegmento(categoria, cantidad, fila.total, categorias, desglose, false);
+      botones += '<li><button type="button" class="cat" aria-pressed="false" data-cat="' + escapar(categoria) + '">' +
+        htmlMuestra(estilo) + escapar(categoria) + " <b>" + numero(cantidad) + '</b><span class="pct">' +
+        porcentaje(cantidad, fila.total) + "</span></button></li>";
+    });
+
+    html += '<li class="fila' + (i >= FILAS_VISIBLES ? " extra" : "") + '" data-seccion="' + seccion.id + '" data-indice="' + i + '">' +
+      '<button type="button" class="fila-cab" aria-expanded="false">' +
+      '<span class="fila-nombre" title="' + escapar(fila.valor) + '">' + escapar(fila.valor) + "</span>" +
+      '<span class="fila-total">' + numero(fila.total) + "</span>" +
+      '<span class="barra-pista"><span class="barra" style="width:' + ancho + '%">' + segmentos + "</span></span></button>" +
+      '<div class="fila-detalle" hidden><p class="fila-nombre-completo">' + escapar(fila.valor) + "</p>" +
+      '<ul class="cats">' + botones + "</ul>" +
+      '<div class="ids-cab"><span>Leads: <b class="ids-cuenta">' + numero(fila.total) + '</b></span>' +
+      '<span class="ids-vistas" role="group" aria-label="Forma de ver los leads">' +
+      '<button type="button" class="vista-btn" data-vista="ids" aria-pressed="true">IDs</button>' +
+      '<button type="button" class="vista-btn" data-vista="tabla" aria-pressed="false">Tabla</button></span>' +
+      '<span class="ids-acciones"><button type="button" class="enlace" data-accion="copiar">Copiar IDs</button>' +
+      '<button type="button" class="enlace" data-accion="csvfila">Descargar estos leads</button></span></div>' +
+      '<div class="ids-lista"></div><div class="ids-tabla" hidden></div></div></li>';
+  });
+  html += "</ul>";
+
+  html += '<div class="seccion-pie">';
+  if (filas.length > FILAS_VISIBLES) {
+    html += '<button type="button" class="btn-secundario" data-accion="mas">Mostrar las ' + (filas.length - FILAS_VISIBLES) + " restantes</button>";
+  }
+  html += '<button type="button" class="btn-secundario" data-accion="tabla" data-seccion="' + seccion.id + '">Descargar tabla</button>' +
+    '<button type="button" class="btn-secundario" data-accion="leads" data-seccion="' + seccion.id + '">Descargar leads</button></div></section>';
+  return html;
+}
+
+// ---------- IDs de los leads de una fila ----------
+function idsDeFila(li) {
+  var datos = datosSecciones[li.dataset.seccion].filas[Number(li.dataset.indice)];
+  var filtro = li.dataset.filtro || "";
+  var leads = datos.leads.filter(function (l) { return filtro === "" || l.categoria === filtro; });
+  leads.sort(function (a, b) { return Number(b.id) - Number(a.id); });
+  return leads.map(function (l) { return String(l.id).replace(/\D/g, ""); });
+}
+
+function pintarIds(li) {
+  var ids = idsDeFila(li);
+  li.querySelector(".ids-lista").innerHTML = ids.map(function (id) {
+    return '<a href="' + BITRIX_PORTAL + "/crm/deal/details/" + id + '/" target="_blank" rel="noopener">' + id + "</a>";
+  }).join("");
+  li.querySelector(".ids-cuenta").textContent = numero(ids.length);
+  if (li.dataset.vista === "tabla") pintarTablaFila(li);
+}
+
+function leadsDeFila(li) {
+  var datos = datosSecciones[li.dataset.seccion].filas[Number(li.dataset.indice)];
+  var filtro = li.dataset.filtro || "";
+  return datos.leads.filter(function (l) { return filtro === "" || l.categoria === filtro; })
+    .map(function (l) { return l.deal; })
+    .sort(function (a, b) { return Number(b.id) - Number(a.id); });
+}
+
+function pintarTablaFila(li) {
+  li.querySelector(".ids-tabla").innerHTML = htmlTablaLeads(leadsDeFila(li));
+}
+
+function cambiarVista(boton) {
+  var li = boton.closest(".fila");
+  li.dataset.vista = boton.dataset.vista;
+  li.querySelectorAll(".vista-btn").forEach(function (b) {
+    b.setAttribute("aria-pressed", b === boton ? "true" : "false");
+  });
+  var tabla = boton.dataset.vista === "tabla";
+  li.querySelector(".ids-lista").hidden = tabla;
+  li.querySelector(".ids-tabla").hidden = !tabla;
+  if (tabla) pintarTablaFila(li);
+}
+
+async function copiarIds(boton) {
+  var ids = idsDeFila(boton.closest(".fila"));
+  var original = boton.textContent;
+  try {
+    await navigator.clipboard.writeText(ids.join(", "));
+    boton.textContent = "Copiado";
+  } catch (error) {
+    boton.textContent = "No se pudo copiar";
+  }
+  setTimeout(function () { boton.textContent = original; }, 1600);
+}
+
+// ---------- Resaltar una categoría ----------
+function aplicarFoco() {
+  document.querySelectorAll(".seg").forEach(function (seg) {
+    seg.classList.toggle("apagado", focoActual !== "" && seg.dataset.cat !== focoActual);
+  });
+  document.querySelectorAll("#leyenda button").forEach(function (boton) {
+    boton.setAttribute("aria-pressed", boton.dataset.cat === focoActual ? "true" : "false");
+  });
+
+  // La tabla de resumen solo responde cuando se desglosa por calificación
+  var aplicaTabla = focoActual !== "" && desgloseActual() === "calificacion";
+  document.querySelectorAll("#tablaResumen [data-col]").forEach(function (celda) {
+    var apagada = false;
+    if (aplicaTabla) {
+      var columna = COLUMNAS_RESUMEN[Number(celda.dataset.col)];
+      var coincide = columna && (columna.sinDato ? esSinDato(focoActual) : columna.claves.indexOf(clave(focoActual)) !== -1);
+      apagada = !coincide;
+    }
+    celda.classList.toggle("apagado", apagada);
+  });
+}
+
+// ---------- CSV ----------
+function celdaCsv(valor) {
+  var texto = String(valor);
+  var esTelefono = /^\+?[\d\s()\-]+$/.test(texto);
+  if (!esTelefono && /^[=+\-@]/.test(texto)) texto = "'" + texto;
+  return '"' + texto.replace(/"/g, '""') + '"';
+}
+
+function bajarCsv(lineas, nombre) {
+  var texto = lineas.map(function (linea) { return linea.map(celdaCsv).join(","); }).join("\r\n");
+  var archivo = new Blob(["﻿" + texto], { type: "text/csv;charset=utf-8" });
+  var enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(archivo);
+  enlace.download = nombre + "_" + consulta.desde + "_a_" + consulta.hasta + ".csv";
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
+}
+
+function descargarTabla(id) {
+  var datos = datosSecciones[id];
+  var lineas = [["Valor", "Total"].concat(datos.categorias)];
+  datos.filas.forEach(function (fila) {
+    var linea = [fila.valor, fila.total];
+    datos.categorias.forEach(function (c) { linea.push(fila.cuentas[c] || 0); });
+    lineas.push(linea);
+  });
+  bajarCsv(lineas, "leads_" + id);
+}
+
+function lineasLeads(lista) {
+  var lineas = [["ID deal", "Celular", "Funnel", "Fecha de creación", "UTM Campaign", "Origen Chatfuel", "RMKT_Nombre", "Origen (Deal)", "Etapa", "Calificación IA", "Tipo de lead"]];
+  lista.forEach(function (d) {
+    lineas.push([d.id, limpiar(d.celular), d.funnelNombre, d.fecha, limpiar(d.utm), limpiar(d.origen), limpiar(d.rmkt), limpiar(d.origenDeal), limpiar(d.etapa),
+      categoriaDe(d.calificacion, "calificacion"), categoriaDe(d.tipoLead, "tipoLead")]);
+  });
+  return lineas;
+}
+
+function descargarResumen() {
+  var datos = calcularResumen();
+  var lineas = [["Funnel", "Total de leads creados"].concat(datos.columnas.map(function (c) { return c.etiqueta; }))];
+  if (datos.hayOtros) lineas[0].push("Otros");
+  datos.filas.forEach(function (fila) {
+    var linea = [fila.nombre, fila.total].concat(fila.cuentas);
+    if (datos.hayOtros) linea.push(fila.otros);
+    lineas.push(linea);
+  });
+  bajarCsv(lineas, "resumen_por_funnel");
+}
+
+// ---------- Pestañas ----------
+function mostrarPestana(nombre) {
+  ["resumen", "detalle"].forEach(function (n) {
+    var activa = n === nombre;
+    document.getElementById("panel-" + n).hidden = !activa;
+    var tab = document.getElementById("tab-" + n);
+    tab.setAttribute("aria-selected", activa ? "true" : "false");
+    tab.tabIndex = activa ? 0 : -1;
+  });
+}
+
+// ---------- Eventos ----------
+crearFiltros();
+
+document.getElementById("filtros").addEventListener("submit", function (evento) {
+  evento.preventDefault();
+  consultar();
+});
+
+document.getElementById("gruposValores").addEventListener("change", function (evento) {
+  var caja = evento.target;
+  if (caja.type !== "checkbox") return;
+  cambiarValor(caja);
+  refrescarPorValores(caja.dataset.campo);
+});
+
+document.getElementById("gruposValores").addEventListener("input", function (evento) {
+  if (evento.target.type !== "search") return;
+  var grupo = evento.target.closest(".grupo-valores");
+  var texto = sinTildes(evento.target.value.trim());
+  var visibles = 0;
+  grupo.querySelectorAll(".valores-lista li").forEach(function (li) {
+    var coincide = sinTildes(li.querySelector("label").title).indexOf(texto) !== -1;
+    li.hidden = !coincide;
+    if (coincide) visibles++;
+  });
+  grupo.querySelector(".valores-vacio").hidden = visibles > 0;
+});
+
+document.getElementById("gruposValores").addEventListener("click", function (evento) {
+  var info = evento.target.closest(".info-btn");
+  if (info) {
+    var nota = info.closest(".grupo-valores").querySelector(".sin-dato-nota");
+    nota.hidden = !nota.hidden;
+    info.setAttribute("aria-expanded", nota.hidden ? "false" : "true");
+    return;
+  }
+  var boton = evento.target.closest("button[data-sel]");
+  if (!boton) return;
+  var grupo = boton.closest(".grupo-valores");
+  var marcar = boton.dataset.sel === "todos";
+  grupo.querySelectorAll(".valores-lista li:not([hidden]) input").forEach(function (caja) {
+    caja.checked = marcar;
+    cambiarValor(caja);
+  });
+  refrescarPorValores(grupo.dataset.campo);
+});
+
+document.getElementById("btnTodosValores").addEventListener("click", function () {
+  document.querySelectorAll("#gruposValores input[type=checkbox]").forEach(function (caja) {
+    caja.checked = true;
+    cambiarValor(caja);
+  });
+  CAMPOS_FILTRO.forEach(function (cf) { estadoGrupo(cf.campo); });
+  if (deals.length > 0) dibujar();
+});
+
+document.getElementById("descartados").addEventListener("click", function (evento) {
+  var boton = evento.target.closest("button[data-desc]");
+  if (!boton) return;
+  if (boton.dataset.desc === "csv") bajarCsv(lineasLeads(listaDescartados), "leads_descartados");
+  if (boton.dataset.desc === "copiar") {
+    var ids = listaDescartados.map(function (d) { return String(d.id).replace(/\D/g, ""); }).join(", ");
+    var original = boton.textContent;
+    navigator.clipboard.writeText(ids).then(function () { boton.textContent = "Copiado"; }, function () { boton.textContent = "No se pudo copiar"; });
+    setTimeout(function () { boton.textContent = original; }, 1600);
+  }
+});
+
+document.getElementById("btnReintentar").addEventListener("click", consultar);
+
+document.getElementById("btnTodos").addEventListener("click", function () {
+  document.querySelectorAll('input[name="funnel"]').forEach(function (i) { i.checked = true; });
+  marcarFiltrosCambiados();
+});
+
+document.getElementById("btnNinguno").addEventListener("click", function () {
+  document.querySelectorAll('input[name="funnel"]').forEach(function (i) { i.checked = false; });
+  marcarFiltrosCambiados();
+});
+
+document.getElementById("listaFunnels").addEventListener("change", marcarFiltrosCambiados);
+
+document.getElementById("atajosFecha").addEventListener("change", function (evento) {
+  aplicarAtajo(evento.target.value);
+  marcarFiltrosCambiados();
+});
+
+["desde", "hasta"].forEach(function (id) {
+  document.getElementById(id).addEventListener("change", function () {
+    document.querySelectorAll('input[name="atajo"]').forEach(function (i) { i.checked = false; });
+    marcarFiltrosCambiados();
+  });
+});
+
+document.querySelectorAll('input[name="desglose"]').forEach(function (radio) {
+  radio.addEventListener("change", function () {
+    focoActual = "";
+    if (deals.length > 0) dibujar();
+  });
+});
+
+document.getElementById("opcionesDescarte").addEventListener("change", function () {
+  focoActual = "";
+  if (deals.length > 0) dibujar();
+});
+
+document.querySelectorAll('input[name="modoResumen"]').forEach(function (radio) {
+  radio.addEventListener("change", function () {
+    if (deals.length > 0) {
+      dibujarResumen();
+      aplicarFoco();
+    }
+  });
+});
+
+document.getElementById("tabs").addEventListener("click", function (evento) {
+  var tab = evento.target.closest('[role="tab"]');
+  if (tab) mostrarPestana(tab.id.replace("tab-", ""));
+});
+
+document.getElementById("tabs").addEventListener("keydown", function (evento) {
+  if (evento.key !== "ArrowRight" && evento.key !== "ArrowLeft") return;
+  var nombre = document.getElementById("tab-resumen").getAttribute("aria-selected") === "true" ? "detalle" : "resumen";
+  mostrarPestana(nombre);
+  document.getElementById("tab-" + nombre).focus();
+});
+
+document.getElementById("leyenda").addEventListener("click", function (evento) {
+  var boton = evento.target.closest("button");
+  if (!boton) return;
+  focoActual = focoActual === boton.dataset.cat ? "" : boton.dataset.cat;
+  aplicarFoco();
+});
+
+document.getElementById("panel-resumen").addEventListener("click", function (evento) {
+  var celda = evento.target.closest(".celda-btn");
+  if (celda) {
+    seleccionResumen = { f: celda.dataset.f, c: celda.dataset.c };
+    pintarLeadsResumen();
+    document.getElementById("leadsResumen").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  var accion = evento.target.closest("button[data-leads]");
+  if (accion) {
+    var que = accion.dataset.leads;
+    if (que === "cerrar") { seleccionResumen = null; pintarLeadsResumen(); }
+    if (que === "csv") bajarCsv(lineasLeads(leadsDeSeleccion()), "leads_seleccion");
+    if (que === "copiar") {
+      var ids = leadsDeSeleccion().map(function (d) { return String(d.id).replace(/\D/g, ""); }).join(", ");
+      var original = accion.textContent;
+      navigator.clipboard.writeText(ids).then(function () { accion.textContent = "Copiado"; }, function () { accion.textContent = "No se pudo copiar"; });
+      setTimeout(function () { accion.textContent = original; }, 1600);
+    }
+    return;
+  }
+  var boton = evento.target.closest("button[data-resumen]");
+  if (!boton) return;
+  if (boton.dataset.resumen === "tabla") descargarResumen();
+  if (boton.dataset.resumen === "leads") bajarCsv(lineasLeads(vista), "leads");
+});
+
+document.getElementById("secciones").addEventListener("click", function (evento) {
+  var cabecera = evento.target.closest(".fila-cab");
+  if (cabecera) {
+    var fila = cabecera.closest(".fila");
+    var abierto = cabecera.getAttribute("aria-expanded") === "true";
+    cabecera.setAttribute("aria-expanded", abierto ? "false" : "true");
+    cabecera.nextElementSibling.hidden = abierto;
+    fila.classList.toggle("abierta", !abierto);
+    if (!abierto && !fila.dataset.listo) {
+      pintarIds(fila);
+      fila.dataset.listo = "1";
+    }
+    return;
+  }
+
+  var categoria = evento.target.closest(".cat");
+  if (categoria) {
+    var li = categoria.closest(".fila");
+    var activa = categoria.getAttribute("aria-pressed") === "true";
+    li.querySelectorAll(".cat").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+    li.dataset.filtro = activa ? "" : categoria.dataset.cat;
+    if (!activa) categoria.setAttribute("aria-pressed", "true");
+    pintarIds(li);
+    return;
+  }
+
+  var vistaBtn = evento.target.closest(".vista-btn");
+  if (vistaBtn) return cambiarVista(vistaBtn);
+
+  var boton = evento.target.closest("button[data-accion]");
+  if (!boton) return;
+  var accion = boton.dataset.accion;
+  if (accion === "copiar") copiarIds(boton);
+  if (accion === "csvfila") {
+    var filaLi = boton.closest(".fila");
+    bajarCsv(lineasLeads(leadsDeFila(filaLi)), "leads_" + filaLi.dataset.seccion + "_" + filaLi.dataset.indice);
+  }
+  if (accion === "tabla") descargarTabla(boton.dataset.seccion);
+  if (accion === "leads") bajarCsv(lineasLeads(datosSecciones[boton.dataset.seccion].lista), "leads_" + boton.dataset.seccion);
+  if (accion === "mas") {
+    var seccion = boton.closest(".seccion");
+    var expandido = seccion.dataset.expandido === "true";
+    seccion.dataset.expandido = expandido ? "false" : "true";
+    var total = seccion.querySelectorAll(".fila").length;
+    boton.textContent = expandido ? "Mostrar las " + (total - FILAS_VISIBLES) + " restantes" : "Mostrar menos";
+  }
+});
+
+// Al abrir la página se consulta con los filtros por defecto
+if (NX_OK && API_URL.indexOf("PEGAR") === -1) consultar();
+</script>
+</body>
+</html>
