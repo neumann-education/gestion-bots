@@ -633,9 +633,10 @@ function etiqueta(valor) {
 // Mismas calificaciones escritas distinto en el CRM: se cuentan juntas
 var ALIAS_CALIFICACION = { "no efectivo": "No efectiva", "no calificado": "No calificada", "calificada": "Calificado" };
 
-function categoriaDe(valor, desglose) {
+// real = true: se muestra el valor tal como está en Bitrix (listas y descargas); sin real, se agrupa para contar
+function categoriaDe(valor, desglose, real) {
   var texto = limpiar(valor).replace(/_/g, " ");
-  if (texto && desglose === "calificacion" && ALIAS_CALIFICACION[clave(texto)]) return ALIAS_CALIFICACION[clave(texto)];
+  if (texto && !real && desglose === "calificacion" && ALIAS_CALIFICACION[clave(texto)]) return ALIAS_CALIFICACION[clave(texto)];
   if (texto) return texto;
   return desglose === "calificacion" ? NOMBRE_SIN_CALIFICACION : "Sin dato";
 }
@@ -1147,7 +1148,7 @@ function htmlTablaLeads(lista) {
       "<td>" + escapar(limpiar(d.origen)) + "</td><td>" + escapar(limpiar(d.rmkt)) + "</td>" +
       "<td>" + escapar(limpiar(d.origenDeal)) + "</td>" +
       "<td>" + escapar(limpiar(d.etapa)) + "</td>" +
-      "<td>" + escapar(categoriaDe(d.calificacion, "calificacion")) + "</td>" +
+      "<td>" + escapar(categoriaDe(d.calificacion, "calificacion", true)) + "</td>" +
       "<td>" + escapar(categoriaDe(d.tipoLead, "tipoLead")) + "</td></tr>";
   }).join("");
   return '<div class="leads-tabla-env"><table class="leads-tabla"><thead><tr><th>ID deal</th><th>Celular</th><th>Funnel</th><th>Fecha</th><th>UTM Campaign</th><th>Origen Chatfuel</th><th>RMKT_Nombre</th><th>Origen (Deal)</th><th>Etapa</th><th>Calificación IA</th><th>Tipo de lead</th></tr></thead><tbody>' +
@@ -1419,7 +1420,7 @@ function lineasLeads(lista) {
   var lineas = [["ID deal", "Celular", "Funnel", "Fecha de creación", "UTM Campaign", "Origen Chatfuel", "RMKT_Nombre", "Origen (Deal)", "Etapa", "Calificación IA", "Tipo de lead"]];
   lista.forEach(function (d) {
     lineas.push([d.id, limpiar(d.celular), d.funnelNombre, d.fecha, limpiar(d.utm), limpiar(d.origen), limpiar(d.rmkt), limpiar(d.origenDeal), limpiar(d.etapa),
-      categoriaDe(d.calificacion, "calificacion"), categoriaDe(d.tipoLead, "tipoLead")]);
+      categoriaDe(d.calificacion, "calificacion", true), categoriaDe(d.tipoLead, "tipoLead", true)]);
   });
   return lineas;
 }
