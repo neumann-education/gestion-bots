@@ -314,7 +314,7 @@
                 <a class="nx-tab" href="index.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Proyectos</a>
                 <a class="nx-tab" href="campanias.html" data-nx-admin style="display:none;"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i>Campañas</a>
                 <a class="nx-tab" href="bots.html" data-nx-admin style="display:none;"><i class="fa-solid fa-microchip" aria-hidden="true"></i>Bots</a>
-                <a class="nx-tab on" href="funnel.html" aria-current="page" data-nx-admin style="display:none;"><i class="fa-solid fa-filter" aria-hidden="true"></i>Funnel</a>
+                <a class="nx-tab on" href="funnel.html" aria-current="page"><i class="fa-solid fa-filter" aria-hidden="true"></i>Funnel</a>
             </nav>
             <div class="nx-user">
                 <div class="nx-user-text"><span class="nx-user-name" id="navUserNombre">--</span><span class="nx-user-rol" id="navUserRol">--</span></div>
@@ -477,10 +477,6 @@ var NX_OK = false;
   var u = null;
   try { u = JSON.parse(sessionStorage.getItem("nexus_session") || "null"); } catch (e) { u = null; }
   if (!u || !u.password) { location.replace("index.html"); return; }
-  if (["ADMIN", "SOPORTE"].indexOf(String(u.rol || "").toUpperCase()) === -1) {
-    try { sessionStorage.setItem("nexus_aviso", "No tienes acceso a Funnel."); } catch (e) { }
-    location.replace("index.html"); return;
-  }
   NX_OK = true;
   var nombre = u.nombre || u.usuario || "?";
   document.getElementById("navUserNombre").textContent = nombre;
@@ -634,8 +630,12 @@ function etiqueta(valor) {
 }
 
 // Categorías (calificación, tipo de lead): "No_por_el_momento" se muestra "No por el momento"
+// Mismas calificaciones escritas distinto en el CRM: se cuentan juntas
+var ALIAS_CALIFICACION = { "no efectivo": "No efectiva", "no calificado": "No calificada", "calificada": "Calificado" };
+
 function categoriaDe(valor, desglose) {
   var texto = limpiar(valor).replace(/_/g, " ");
+  if (texto && desglose === "calificacion" && ALIAS_CALIFICACION[clave(texto)]) return ALIAS_CALIFICACION[clave(texto)];
   if (texto) return texto;
   return desglose === "calificacion" ? NOMBRE_SIN_CALIFICACION : "Sin dato";
 }
