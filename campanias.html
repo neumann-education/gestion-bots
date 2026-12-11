@@ -377,6 +377,17 @@
     .chip-recupe.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
     .chip-recupe.active .text-muted { color: rgba(255,255,255,.75) !important; }
 
+    .tipo-envio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 767.98px) { .tipo-envio { grid-template-columns: 1fr; } }
+    .tipo-card { text-align: left; background: #fff; border: 1.5px solid var(--border-color); border-radius: 12px; padding: 12px 14px; color: var(--text-main); transition: .15s; }
+    .tipo-card:hover { border-color: #CFC8FF; }
+    .tipo-card.active { border-color: var(--accent-blue); background: #F7F5FF; }
+    .tipo-card b { display: block; font-size: 0.88rem; margin-bottom: 2px; }
+    .tipo-card span { display: block; font-size: 0.74rem; color: var(--text-muted); line-height: 1.35; }
+    .tipo-card i { color: var(--accent-blue); margin-right: 6px; }
+    .prog-fila { display: grid; grid-template-columns: 1fr 80px 210px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #EEF2F7; font-size: 0.85rem; }
+    .prog-fila:last-child { border-bottom: 0; }
+
     /* Nivel 2: título de la página y sus acciones (botones con borde o relleno) */
     .nx-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 20px; }
     .nx-page-title { font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 1.9rem; line-height: 1.1; letter-spacing: -0.02em; margin: 0; color: var(--text-main); }
@@ -604,6 +615,14 @@
                             </div>
 
                             <hr class="my-4">
+                            <div id="boxTipoEnvio">
+                                <div class="section-title">¿CÓMO QUIERES ENVIAR?</div>
+                                <div class="tipo-envio">
+                                    <button type="button" class="tipo-card active" id="tipoAuto" onclick="elegirTipoEnvio('auto')"><b><i class="fa-solid fa-wand-magic-sparkles"></i>Automático</b><span>Subes los contactos (CSV o Sheet). El sistema arma los grupos y salen uno tras otro.</span></button>
+                                    <button type="button" class="tipo-card" id="tipoPropio" onclick="elegirTipoEnvio('propio')"><b><i class="fa-solid fa-tags"></i>Mis Recupe, en secuencia</b><span>Tu Sheet ya trae los Recupe. Eliges cuáles enviar y salen uno tras otro.</span></button>
+                                    <button type="button" class="tipo-card" id="tipoProgramado" onclick="elegirTipoEnvio('programado')"><b><i class="fa-regular fa-calendar-check"></i>Mis Recupe, programados</b><span>Tu Sheet ya trae los Recupe. Cada Recupe sale el día y la hora que tú elijas.</span></button>
+                                </div>
+                            </div>
                             <div class="section-title" id="tituloContactos">CONTACTOS</div>
                             <div class="nx-seg mb-3" id="boxFuente">
                                 <button type="button" class="nx-seg-btn active" id="btnFuenteCsv" onclick="elegirFuente('csv')"><i class="fa-solid fa-file-csv"></i> Subir un CSV</button>
@@ -638,14 +657,23 @@
                                     <div class="col-6 col-md"><label class="form-label text-muted" style="font-size:0.7rem;">TipoLead / opción (opcional) <i class="fa-solid fa-circle-info nx-info" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-trigger="hover focus click" data-bs-title="Si tu archivo trae un tipo o programa por contacto (por ejemplo la carrera), elige esa columna y se enviará a Chatfuel y a Bitrix como TipoLead.<br>Si no, deja «(ninguna)» y se usa el «TipoLead por defecto» de la pestaña Respuestas."></i></label><select class="form-select glass-input" id="mapTipo" onchange="procesarContactos()"></select></div>
                                 </div>
                                 <div id="filtroRecupeBox" class="mt-3 p-3 rounded-3" style="display:none;background:#F8F7FF;border:1px solid #E2E8F0;">
-                                    <div class="section-title mb-2">FILTRAR POR RECUPE (OPCIONAL)</div>
+                                    <div class="section-title mb-2">RECUPE DE TU SHEET</div>
                                     <div class="row g-2 align-items-end">
                                         <div class="col-12 col-md-3"><label class="form-label text-muted" style="font-size:0.7rem;">Columna</label><select class="form-select glass-input" id="mapRecupe" onchange="armarChipsRecupe();procesarContactos()"></select></div>
                                         <div class="col-12 col-md-3"><label class="form-label text-muted" style="font-size:0.7rem;">Qué hacer</label><select class="form-select glass-input" id="modoRecupe" onchange="procesarContactos()"><option value="solo">Enviar SOLO los que tengan</option><option value="excepto">Enviar todos MENOS los que tengan</option></select></div>
-                                        <div class="col-12 col-md-6"><label class="form-label text-muted" style="font-size:0.7rem;">Recupe (separados por coma)</label><input type="text" class="form-control glass-input" id="inpRecupe" placeholder="Ej: masivo1, masivo4  (vacío = sin filtro)" oninput="procesarContactos();marcarChipsRecupe()"></div>
+                                        <div class="col-12 col-md-6"><label class="form-label text-muted" style="font-size:0.7rem;">Solo estos Recupe (separados por coma; vacío = todos)</label><input type="text" class="form-control glass-input" id="inpRecupe" placeholder="Ej: masivo1, masivo4  (vacío = todos los del Sheet)" oninput="procesarContactos();marcarChipsRecupe()"></div>
                                     </div>
                                     <div class="text-muted mt-2" style="font-size:0.72rem;">Escribir <b>masivo1</b> también incluye <b>masivo1-1</b>, <b>masivo1-2</b>... Toca un código para agregarlo o quitarlo:</div>
                                     <div class="d-flex flex-wrap gap-2 mt-2" id="chipsRecupe"></div>
+                                </div>
+                                <div id="progBox" class="mt-3 p-3 rounded-3" style="display:none;background:#F8F7FF;border:1px solid #E2E8F0;">
+                                    <div class="section-title mb-2">¿CUÁNDO SALE CADA RECUPE? (hora de Lima)</div>
+                                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                                        <input type="datetime-local" class="form-control glass-input" id="inpProgTodos" style="max-width:230px;">
+                                        <button type="button" class="btn-soft sm" onclick="aplicarProgTodos()">Poner esta hora a todos</button>
+                                    </div>
+                                    <div id="listaProg"></div>
+                                    <div class="text-muted mt-2" style="font-size:0.72rem;">Cada Recupe sale completo a su hora (dentro de la ventana horaria de la pestaña «Ritmo»).</div>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2 mt-3" id="resumenCsv"></div>
                                 <div class="table-responsive view-card p-0 mt-3">
@@ -926,7 +954,9 @@
     let editando = null;      // código de la campaña que se edita (null = nueva)
     let csv = { encabezados: [], filas: [] };
     let nuevos = { validos: [], invalidos: 0, duplicados: 0, yaProcesados: 0 };
-    let modoRecupeActivo = false; // true cuando se filtra por Recupe: código y prefijo no se usan
+    let modoRecupeActivo = false; // true cuando los Recupe los pone el usuario: código y prefijo no se usan
+    let tipoEnvio = 'auto';       // 'auto' | 'propio' | 'programado'
+    let progValores = {};         // recupe -> 'aaaa-MM-ddTHH:mm'
     let fuente = 'csv';       // de dónde vienen los contactos: 'csv' o 'sheet'
     let tabIdx = 0;           // pestaña visible del formulario
     let primeraCarga = true;
@@ -1317,7 +1347,7 @@
                 ? `<button type="button" class="btn-soft sm" data-recupe="${escapeHtml(g.recupe)}" onclick="enviarGrupo(this.dataset.recupe)"><i class="fa-solid fa-paper-plane"></i>Enviar ahora</button>` : '';
             const botonReenviar = puedeReenviar && g.pendientes === 0 && g.reenviables > 0 && c.grupoForzado !== g.recupe
                 ? `<button type="button" class="btn-soft sm" data-recupe="${escapeHtml(g.recupe)}" onclick="reenviarGrupo(this.dataset.recupe)"><i class="fa-solid fa-rotate-right"></i>Reenviar</button>` : '';
-            const datos = `${fmt(g.total)} contactos` + (g.errores ? ` · ${fmt(g.errores)} con error` : '') + (g.respondieron ? ` · ${fmt(g.respondieron)} respondieron` : '');
+            const datos = `${fmt(g.total)} contactos` + (g.errores ? ` · ${fmt(g.errores)} con error` : '') + (g.respondieron ? ` · ${fmt(g.respondieron)} respondieron` : '') + (g.programado && g.pendientes > 0 ? ` · sale el ${g.programado}` : '');
             return `<div class="grupo-fila"><div><div class="g-nombre">${escapeHtml(g.recupe)}</div><div class="g-datos">${datos}</div></div><div class="g-lado">${badge}${boton}${botonReenviar}</div></div>`;
         }).join('');
     }
@@ -1519,7 +1549,9 @@
             const ok = await Swal.fire({
                 title: esNueva ? '¿Ejecutar la campaña?' : '¿Reanudar la campaña?',
                 html: (plan ? '<div class="nx-plan">' + renderPlanHtml(plan, detalle.codigo, true) + '</div>' : '') +
-                    (esNueva
+                    (detalle.programacion && Object.keys(detalle.programacion).length
+                        ? '<div class="mt-3">Cada Recupe saldrá a la fecha y hora que programaste.</div>'
+                        : esNueva
                         ? `<div class="mt-3 text-start">
                             <label class="d-block mb-1"><input type="radio" name="cuando" value="ahora" checked onchange="document.getElementById('inpInicio').disabled=true"> Empezar ahora (el primer lote sale en los próximos minutos)</label>
                             <label class="d-block mb-1"><input type="radio" name="cuando" value="programar" onchange="document.getElementById('inpInicio').disabled=false;document.getElementById('inpInicio').focus()"> Programar el inicio:</label>
@@ -1660,6 +1692,7 @@
             document.getElementById('inpPlantilla').value = c.plantilla || '';
             ['inpCodigo', 'inpPrefijo'].forEach(id => document.getElementById(id).disabled = true);
             document.getElementById('boxFuente').style.display = 'none';
+            document.getElementById('boxTipoEnvio').style.display = 'none';
             document.getElementById('tituloContactos').innerText = 'AGREGAR MÁS CONTACTOS (OPCIONAL)';
             document.getElementById('inpLote').value = c.lote;
             document.getElementById('inpVariacion').value = c.variacionLote || 0;
@@ -1705,9 +1738,9 @@
             document.getElementById('correoAsunto').value = CORREO_DEFAULT.asunto;
             document.getElementById('correoHtml').value = CORREO_DEFAULT.html;
             ['inpCodigo', 'inpPrefijo'].forEach(id => document.getElementById(id).disabled = false);
-            document.getElementById('boxFuente').style.display = 'grid';
+            document.getElementById('boxTipoEnvio').style.display = 'block';
             document.getElementById('tituloContactos').innerText = 'CONTACTOS';
-            elegirFuente('csv');
+            elegirTipoEnvio('auto');
             document.getElementById('inpLote').value = 60;
             document.getElementById('inpVariacion').value = 15;
             document.getElementById('inpIntervalo').value = 60;
@@ -2110,6 +2143,7 @@
         const box = document.getElementById('estimacion');
         const plan = calcularPlan(total, document.getElementById('inpLote').value, document.getElementById('inpIntervalo').value,
             document.getElementById('inpDesde').value, document.getElementById('inpHasta').value);
+        if (tipoEnvio === 'programado' && !editando) { box.innerHTML = '<span class="text-muted">Con envío programado, cada Recupe sale a la hora que elegiste en la pestaña 1.</span>'; return; }
         if (!total) { box.innerHTML = '<span class="text-muted">Carga los contactos en la pestaña 1 para ver cuánto tardará la campaña.</span>'; return; }
         if (!plan) { box.innerHTML = '<span class="text-danger">Revisa el ritmo: el lote debe ser 1 o más, el intervalo 5 min o más y la hora "desde" menor que "hasta".</span>'; return; }
         box.innerHTML = renderPlanHtml(plan, limpiarCodigo(document.getElementById('inpCodigo').value) || 'codigo', false);
@@ -2299,18 +2333,63 @@
         document.getElementById('listaColumnas').innerHTML = csv.encabezados.map(h => `<option value="${escapeHtml(h)}"></option>`).join('');
     }
 
+    // ---------- tipo de envío ----------
+    function elegirTipoEnvio(t) {
+        tipoEnvio = t;
+        progValores = {};
+        ['auto', 'propio', 'programado'].forEach(k => document.getElementById('tipo' + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle('active', k === t));
+        document.getElementById('boxFuente').style.display = t === 'auto' ? 'grid' : 'none';
+        elegirFuente(t === 'auto' ? 'csv' : 'sheet');
+        document.getElementById('inpRecupe').value = '';
+        aplicarModoRecupe();
+        estimar();
+    }
+
+    function renderProgramacion() {
+        const caja = document.getElementById('progBox');
+        const visible = tipoEnvio === 'programado' && csv.encabezados.length > 0;
+        caja.style.display = visible ? 'block' : 'none';
+        if (!visible) return;
+        const cuenta = {};
+        nuevos.validos.forEach(c => { if (c.recupe) cuenta[c.recupe] = (cuenta[c.recupe] || 0) + 1; });
+        const claves = Object.keys(cuenta).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        document.getElementById('listaProg').innerHTML = claves.length
+            ? claves.map(k => `<div class="prog-fila"><b>${escapeHtml(k)}</b><span class="text-muted">${fmt(cuenta[k])} contactos</span><input type="datetime-local" class="form-control glass-input" data-recupe="${escapeHtml(k)}" value="${escapeHtml(progValores[k] || '')}" onchange="progValores[this.dataset.recupe] = this.value"></div>`).join('')
+            : '<span class="text-muted" style="font-size:0.8rem;">No hay Recupe para programar: elige la columna Recupe y revisa el filtro.</span>';
+    }
+
+    function aplicarProgTodos() {
+        const v = document.getElementById('inpProgTodos').value;
+        if (!v) return;
+        document.querySelectorAll('#listaProg input[data-recupe]').forEach(i => { i.value = v; progValores[i.dataset.recupe] = v; });
+    }
+
+    // { recupe: 'aaaa-MM-dd HH:mm' } o texto con el error
+    function leerProgramacion() {
+        const salida = {};
+        const grupos = [...new Set(nuevos.validos.map(c => c.recupe).filter(Boolean))];
+        for (const g of grupos) {
+            const v = progValores[g];
+            if (!v) return 'Falta la fecha y hora de ' + g + '.';
+            if (new Date(v) < new Date()) return 'La fecha de ' + g + ' ya pasó. Elige una futura.';
+            salida[g] = v.replace('T', ' ');
+        }
+        if (!grupos.length) return 'No hay Recupe para programar.';
+        return salida;
+    }
+
     // ---------- filtro por Recupe (solo Sheet) ----------
     // Con filtro, los lotes salen de los Recupe que ya tiene el Sheet: Código y Prefijo no se completan ni se editan
     function aplicarModoRecupe() {
         if (editando) return;
-        const activo = fuente === 'sheet' && valoresRecupe().length > 0 && Number(document.getElementById('mapRecupe').value) >= 0;
+        const activo = tipoEnvio !== 'auto';
         if (activo === modoRecupeActivo) return;
         modoRecupeActivo = activo;
         const c = document.getElementById('inpCodigo'), p = document.getElementById('inpPrefijo');
         if (activo) {
             c.value = ''; p.value = ''; c.disabled = true; p.disabled = true;
             c.placeholder = 'según los Recupe elegidos'; p.placeholder = 'según los Recupe elegidos';
-            document.getElementById('hintCodigo').innerHTML = 'Con el filtro por Recupe se usan los códigos que ya tiene tu Sheet.';
+            document.getElementById('hintCodigo').innerHTML = 'Con tus propios Recupe se usan los códigos que ya tiene tu Sheet.';
             document.getElementById('hintPrefijo').innerHTML = 'No hace falta: se toma de los Recupe elegidos.';
         } else {
             c.disabled = false; p.disabled = false;
@@ -2325,7 +2404,7 @@
         const i = adivinar(['recupe']);
         sel.innerHTML = '<option value="-1">(ninguna)</option>' + csv.encabezados.map((h, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('');
         document.getElementById('inpRecupe').value = '';
-        document.getElementById('filtroRecupeBox').style.display = fuente === 'sheet' ? 'block' : 'none';
+        document.getElementById('filtroRecupeBox').style.display = tipoEnvio !== 'auto' ? 'block' : 'none';
         armarChipsRecupe();
     }
 
@@ -2367,8 +2446,10 @@
     function pasaFiltroRecupe(fila) {
         const iR = Number(document.getElementById('mapRecupe').value);
         const lista = valoresRecupe();
-        if (fuente !== 'sheet' || iR < 0 || !lista.length) return true;
+        if (tipoEnvio === 'auto' || fuente !== 'sheet' || iR < 0) return true;
         const v = String(fila[iR] === undefined ? '' : fila[iR]).trim().toLowerCase();
+        if (v === '') return false;   // sin Recupe no hay grupo al que pertenezca
+        if (!lista.length) return true;
         const coincide = lista.some(x => v === x || v.replace(/-\d+$/, '') === x);
         return document.getElementById('modoRecupe').value === 'solo' ? coincide : !coincide;
     }
@@ -2402,9 +2483,10 @@
             if (!cel) { nuevos.invalidos++; if (!nuevos.ejemploInvalido) nuevos.ejemploInvalido = celda(f, iCel) || '(vacío)'; return; }
             const datosExtra = {};
             extras.forEach(e => { if (e.i !== -1) datosExtra[e.columna] = celda(f, e.i); });
-            nuevos.validos.push({ nombres: celda(f, iNom), apellidos: celda(f, iApe), celular: cel, iddeal: celda(f, iDeal), tipoLead: celda(f, iTipo), extras: datosExtra });
+            nuevos.validos.push({ recupe: celda(f, Number(document.getElementById('mapRecupe').value)), nombres: celda(f, iNom), apellidos: celda(f, iApe), celular: cel, iddeal: celda(f, iDeal), tipoLead: celda(f, iTipo), extras: datosExtra });
         });
         renderResumenCsv();
+        renderProgramacion();
         estimar();
     }
 
@@ -2443,9 +2525,11 @@
             spreadsheetId: fuente === 'sheet' ? document.getElementById('inpLibro').value.trim() : '',
             nombreHoja: fuente === 'sheet' ? document.getElementById('inpHoja').value.trim() : '',
             mapeo: fuente === 'sheet' ? leerMapeo() : null,
-            filtroRecupe: (fuente === 'sheet' && valoresRecupe().length && Number(document.getElementById('mapRecupe').value) >= 0)
-                ? { columna: csv.encabezados[Number(document.getElementById('mapRecupe').value)], modo: document.getElementById('modoRecupe').value, valores: valoresRecupe() }
+            tipoEnvio: tipoEnvio,
+            filtroRecupe: (tipoEnvio !== 'auto' && Number(document.getElementById('mapRecupe').value) >= 0)
+                ? { columna: csv.encabezados[Number(document.getElementById('mapRecupe').value)], modo: valoresRecupe().length ? document.getElementById('modoRecupe').value : 'excepto', valores: valoresRecupe(), propio: true }
                 : null,
+            programacion: tipoEnvio === 'programado' ? (typeof leerProgramacion() === 'object' ? leerProgramacion() : null) : null,
             lote: document.getElementById('inpLote').value,
             variacionLote: document.getElementById('inpVariacion').value,
             intervaloMin: document.getElementById('inpIntervalo').value,
@@ -2480,6 +2564,14 @@
         if (!editando && fuente === 'sheet') {
             if (!csv.encabezados.length) return Swal.fire('Falta leer el Sheet', 'Pega el enlace y pulsa «Leer» para elegir las columnas.', 'warning');
             if (!d.mapeo.celular) return Swal.fire('Falta el celular', 'Elige qué columna del Sheet tiene el celular.', 'warning');
+        }
+        if (!editando && tipoEnvio !== 'auto') {
+            if (!csv.encabezados.length) return Swal.fire('Falta leer el Sheet', 'Pega el enlace, pulsa «Leer» y elige la columna Recupe.', 'warning');
+            if (Number(document.getElementById('mapRecupe').value) < 0) return Swal.fire('Falta la columna Recupe', 'Elige en «Recupe de tu Sheet» la columna donde están los Recupe.', 'warning');
+            if (tipoEnvio === 'programado') {
+                const prog = leerProgramacion();
+                if (typeof prog === 'string') return Swal.fire('Falta programar', prog, 'warning');
+            }
         }
         const extrasInc = leerExtras().find(e => !e.columna || !e.atributo);
         if (extrasInc) return Swal.fire('Datos adicionales incompletos', 'Cada fila necesita la columna y el atributo de Chatfuel. Completa o quita la fila.', 'warning');
